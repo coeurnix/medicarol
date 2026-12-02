@@ -1,7 +1,7 @@
 # Launch checklist
 
 Production (`medicareguide` Worker, private key) is deployed only when every item is done or explicitly accepted
-by the project owner. `npm run secrets:production` and `npm run deploy:production` refuse to run without
+by the project owner. Launch-day steps and incident responses: [RUNBOOK.md](RUNBOOK.md). `npm run secrets:production` and `npm run deploy:production` refuse to run without
 `--confirm-launch`.
 
 ## AI provider and privacy
@@ -26,7 +26,9 @@ by the project owner. `npm run secrets:production` and `npm run deploy:productio
       "transacting insurance"). Get the answer in writing.
 - [ ] **Name check for "MediCarol"**: trademark search (USPTO and Oregon) and confusion review (e.g., California's Medi-Cal); register the domain.
 - [ ] Confirm the name/branding doesn't imply government affiliation (CMS marketing/name rules; avoid "Medicare"
-      confusion — consider a disclaimer: "not connected with or endorsed by the U.S. government or Medicare").
+      confusion). Disclaimer added to the privacy page and the transcript email (2026-12-02): "not connected with or
+      endorsed by the U.S. government, the Centers for Medicare & Medicaid Services, or Oregon SHIBA". Counsel to
+      confirm whether it should also appear on the welcome page.
 - [ ] **SHIBA** relationship: inform/ask Oregon SHIBA about referrals; confirm phone numbers and referral wording.
 - [ ] AI disclosure: Carol introduces herself as an AI (done); review any Oregon or federal AI-disclosure rules
       in effect at launch (e.g., chatbot disclosure laws).
@@ -45,38 +47,41 @@ by the project owner. `npm run secrets:production` and `npm run deploy:productio
 
 ## Abuse and cost protection
 
-- [x] **Cloudflare Turnstile** (invisible) before a visit's first request; budgets per visit (2026-12-01). Add the
-      production custom domain to the "MediCarol" Turnstile widget's domains when it exists.
+- [x] **Cloudflare Turnstile** (invisible) before a visit's first request; budgets per visit (2026-12-01). The widget
+      already allows `medicareguide.coeurnix.workers.dev` (checked 2026-12-02); add the custom domain when it exists.
 - [x] Server-side voice accounting and 20-minute cap (Durable Object monitor), signed read-aloud (2026-12-01).
-- [ ] Production deploy: `npm run secrets:production -- --confirm-launch` (sets the OpenAI key, Turnstile secret
-      and service token), `npm run db:migrate:production` (0002 voice sessions, 0003 visits, 0004 emails), then `npm run smoke --
-      --base <production URL>`.
+- [x] Production D1 migrations 0001–0004 applied (2026-12-02).
+- [ ] Production deploy (RUNBOOK.md, launch day): `npm run secrets:production -- --confirm-launch`,
+      `npm run deploy:production -- --confirm-launch`, then `npm run smoke -- --base <production URL>`.
 - [ ] WAF rate limiting rule for `/api/*` in addition to the Worker rate-limit bindings.
 - [x] Transcript email sending domain `medicarol.coeurnix.party` enabled for Cloudflare Email Sending, DNS records
       created (2026-12-02). Email on for preview.
 - [x] **Email preview** turned off for `medicarol.coeurnix.party` (2026-12-02), so Cloudflare doesn't store message
       bodies. A test from preview reached Gmail's inbox (not spam). `EMAIL_ENABLED` is `"true"` everywhere.
-- [ ] Production: apply migration 0004 (email counters) with the other migrations; send a test to an Outlook address.
+- [ ] On launch day, email a test transcript to an Outlook address (RUNBOOK.md step 5).
 - [ ] Adviser: review counselor mode (`counseling/counselor-mode.md`) with a SHIBA counselor.
 - [ ] Re-test the provider directories each plan year (`NETWORK_LIVE=1 npx vitest run test/networks-live.test.ts`);
       add organizations whose public directories become reachable (Centene/Wellcare, PacificSource, Regence, Kaiser,
       ATRIO, Aetna).
-- [ ] Alerting on `usage_daily` global totals approaching budgets.
+- [ ] Alerting on budgets: the Worker logs `budget_high` (service past 80% of a daily budget) and `budget_exhausted`
+      (2026-12-02). Set up a saved query or notification on them in Workers Observability.
 - [ ] Budgets: reserve capacity atomically (conditional upsert) and reconcile after each answer; consider an
       allowance per visit (done with Turnstile). Lower the preview budgets again before inviting the public (raised
       for development on 2026-12-01). Production voice budget: 300 minutes/day is about 15 twenty-minute
       conversations; set it from expected traffic.
-- [ ] Re-check prompt caching after any model change (DECISIONS #21): `done.usage.cached` should be most of the input.
+- [x] Prompt caching re-checked 2026-12-02: 92% of input tokens cached across the evaluation; a typical answer costs
+      about 9,600 budget units, so production's daily budget allows about 415 answers (about 41 per visit). Re-check
+      after any model change (DECISIONS #21).
 
 ## Data
 
-- [ ] Production D1 loaded with a validated release (`npm run data -- release --env production`).
+- [x] Production D1 loaded with validated release `20261202-0915` (2026-12-02; same build as preview's 20261201-1712).
 - [ ] Scheduled refresh owner and cadence agreed (see DATA_SOURCES.md).
-- [ ] Data licensing notices on the site (RxNorm/NLM attribution; CMS public domain; NPPES).
+- [x] Data licensing notices on the privacy page (NLM's RxNorm attribution and disclaimer; CMS and NPPES public data) (2026-12-02).
 
 ## Operations
 
 - [ ] Custom domain; HSTS. (CSP, frame denial and Permissions-Policy are in `public/_headers`; re-test after UI changes.)
-- [ ] Incident plan: how to disable AI endpoints quickly (set `KEY_PROFILE` to anything but `private` → 503).
+- [x] Incident plan: RUNBOOK.md (stop AI or email, lower budgets, rotate the key, roll back a deploy or data) (2026-12-02).
 - [ ] Revoke the retired development (unprotected) key; nothing uses it since 2026-12-01.
 - [x] Carol's designed voices exist in the private project (2026-12-01); recreate them if the key's project changes.

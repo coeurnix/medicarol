@@ -160,7 +160,7 @@ export function InfoSheet(props: { t: Strings; profile: Profile; counselor?: boo
 }
 
 const PRIVACY: Record<Lang, string> = {
-  en: `**MediCarol is free and independent.** It does not sell insurance, earn commissions, show ads, or sell information. Carol is an AI assistant, not a licensed agent or a government office. For free help from a trained person, call Oregon SHIBA at 1-800-722-4134.
+  en: `**MediCarol is free and independent.** It does not sell insurance, earn commissions, show ads, or sell information. Carol is an AI assistant, not a licensed agent or a government office. For free help from a trained person, call Oregon SHIBA at 1-800-722-4134. MediCarol is not connected with or endorsed by the U.S. government, the Centers for Medicare & Medicaid Services, or Oregon SHIBA.
 
 **What happens to what you type or say.** To answer you, your question, the recent conversation, and the facts in "My information" are sent through MediCarol's server to OpenAI, the company that runs the AI model. Voice conversations send your voice to OpenAI too. MediCarol asks OpenAI not to store conversations for later use, but OpenAI may keep data for a limited time to monitor for abuse. Your information does not stay only on your device when Carol answers.
 
@@ -178,8 +178,10 @@ const PRIVACY: Record<Lang, string> = {
 
 **Where the information comes from.** Plan and drug information comes from public data published by CMS (the Medicare agency), Medicare.gov, Oregon SHIBA, the Oregon Health Authority, the National Library of Medicine (RxNorm), the national provider registry (NPPES), and the plans' own public provider directories. Each answer lists its sources. Always confirm important details with the plan or SHIBA before you decide.
 
+Drug names come from RxNorm, publicly available data from the U.S. National Library of Medicine (NLM), National Institutes of Health, Department of Health and Human Services; NLM is not responsible for MediCarol and does not endorse or recommend it or any other product. CMS and NPPES data are public U.S. government data.
+
 MediCarol is open-source software under the GNU AGPL license: anyone can [read and reuse its code on GitHub](https://github.com/coeurnix/medicarol). This tool provides general information, not legal, financial, or medical advice.`,
-  es: `**MediCarol es gratuito e independiente.** No vende seguros, no cobra comisiones, no muestra anuncios ni vende información. Carol es una asistente de inteligencia artificial, no una agente con licencia ni una oficina del gobierno. Para ayuda gratuita de una persona capacitada, llame a SHIBA de Oregón al 1-800-722-4134.
+  es: `**MediCarol es gratuito e independiente.** No vende seguros, no cobra comisiones, no muestra anuncios ni vende información. Carol es una asistente de inteligencia artificial, no una agente con licencia ni una oficina del gobierno. Para ayuda gratuita de una persona capacitada, llame a SHIBA de Oregón al 1-800-722-4134. MediCarol no está afiliado ni respaldado por el gobierno de EE. UU., los Centros de Servicios de Medicare y Medicaid ni SHIBA de Oregón.
 
 **Qué pasa con lo que escribe o dice.** Para responderle, su pregunta, la conversación reciente y los datos de "Mi información" se envían por el servidor de MediCarol a OpenAI, la empresa que opera el modelo de inteligencia artificial. Las conversaciones por voz también envían su voz a OpenAI. MediCarol le pide a OpenAI que no guarde las conversaciones para usarlas después, pero OpenAI puede conservar datos por un tiempo limitado para detectar abusos. Su información no se queda solo en su dispositivo cuando Carol responde.
 
@@ -196,6 +198,8 @@ MediCarol is open-source software under the GNU AGPL license: anyone can [read a
 **Consejeros** que ayudan a otra persona: la "Información del cliente" nunca se guarda en el dispositivo, y "Nuevo cliente" la borra. Basta con el nombre de pila; no incluya números de Medicare ni de Seguro Social.
 
 **De dónde viene la información.** La información de planes y medicamentos viene de datos públicos de CMS (la agencia de Medicare), Medicare.gov, SHIBA de Oregón, la Autoridad de Salud de Oregón, la Biblioteca Nacional de Medicina (RxNorm), el registro nacional de proveedores (NPPES) y los directorios públicos de proveedores de los planes. Cada respuesta indica sus fuentes. Confirme siempre los detalles importantes con el plan o con SHIBA antes de decidir.
+
+Los nombres de medicamentos vienen de RxNorm, datos públicos de la Biblioteca Nacional de Medicina (NLM) de los Institutos Nacionales de la Salud, Departamento de Salud y Servicios Humanos de EE. UU.; la NLM no es responsable de MediCarol y no lo respalda ni lo recomienda, ni a ningún otro producto. Los datos de CMS y NPPES son datos públicos del gobierno de EE. UU.
 
 MediCarol es software de código abierto con licencia GNU AGPL: cualquier persona puede [ver y reutilizar su código en GitHub](https://github.com/coeurnix/medicarol). Esta herramienta ofrece información general, no asesoría legal, financiera ni médica.`,
 };

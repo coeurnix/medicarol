@@ -64,7 +64,12 @@ export async function checkBudget(env: Env, client: string, metric: Metric, glob
   const day = today();
   const rows = await env.DB.prepare(`SELECT client, ${metric} AS used FROM usage_daily WHERE day = ? AND client IN (?, '*')`).bind(day, client).all<{ client: string; used: number }>();
   for (const r of rows.results) {
-    if (r.client === '*' && r.used >= globalLimit) throw new HttpError(429, 'budget_global', 'MediCarol has reached its daily limit.');
+    if (r.client === '*' && r.used >= globalLimit) {
+      console.log(JSON.stringify({ evt: 'budget_exhausted', metric, used: r.used, limit: globalLimit }));
+      throw new HttpError(429, 'budget_global', 'MediCarol has reached its daily limit.');
+    }
+    // For alerts: search Workers Logs for evt "budget_high" (the whole service is past 80% of a daily budget).
+    if (r.client === '*' && r.used >= globalLimit * 0.8) console.log(JSON.stringify({ evt: 'budget_high', metric, used: r.used, limit: globalLimit }));
     if (r.client === client && r.used >= clientLimit) throw new HttpError(429, 'budget_client', 'You have reached the daily limit for this device.');
   }
 }
