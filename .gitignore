@@ -1,0 +1,35 @@
+# Secrets — never commit
+.env
+.env.*
+.dev.vars
+.dev.vars.*
+*.pem
+
+# Dependencies and build output
+node_modules/
+dist/
+.wrangler/
+.vite/
+coverage/
+
+# Data pipeline working files (large, reproducible via `npm run data -- ...`)
+data/raw/
+data/work/
+data/build/
+data/releases/*/
+!data/releases/README.md
+
+# Eval run outputs
+evals/results/
+
+# Python
+__pycache__/
+*.pyc
+.venv/
+
+# OS / editor
+.DS_Store
+Thumbs.db
+.vscode/
+.idea/
+3d-models/

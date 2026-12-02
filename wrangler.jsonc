@@ -1,0 +1,88 @@
+// MediCarol Worker configuration.
+// Top level = production (not deployed until launch). `env.preview` = preview. Both use the private-data key.
+// Secrets (never in this file): OPENAI_API_KEY, HASH_SALT, TURNSTILE_SECRET, optional PREVIEW_ACCESS_CODE — set with `npm run secrets:<env>`.
+{
+  "$schema": "node_modules/wrangler/config-schema.json",
+  "name": "medicareguide",
+  "main": "src/worker/index.ts",
+  "compatibility_date": "2026-11-25",
+  "compatibility_flags": ["nodejs_compat"],
+  "assets": {
+    "not_found_handling": "single-page-application",
+    "run_worker_first": ["/api/*"]
+  },
+  "observability": { "enabled": true, "head_sampling_rate": 1 },
+  "triggers": { "crons": ["17 9 * * *"] },
+  "vars": {
+    "KEY_PROFILE": "private",
+    "COUNSEL_MODEL": "gpt-6.2-sol",
+    "VOICE_MODEL": "gpt-live-1.1",
+    "LIVE_VOICE_EN": "voice_6b0f56faaac081919d3d9772f56db317",
+    "LIVE_VOICE_ES": "voice_6b0f571150908191b2e09ae12990b02d",
+    "SPEECH_MODEL": "gpt-realtime-2.1-mini",
+    "TURNSTILE_SITE_KEY": "0x4AAAAAAGb0ZHNIPfVSnNEv",
+    "COMPACT_MODEL": "gpt-6-luna",
+    "DAILY_GLOBAL_TOKEN_BUDGET": "4000000",
+    "DAILY_CLIENT_TOKEN_BUDGET": "400000",
+    "DAILY_GLOBAL_VOICE_MINUTES": "300",
+    "DAILY_CLIENT_VOICE_MINUTES": "60",
+        // Transcript email: sent from this address (change it here). Needs the SMTP_PASSWORD secret (npm run secrets:<env>).
+        "EMAIL_FROM": "thecoeurnix@gmail.com",
+        "EMAIL_FROM_NAME": "MediCarol",
+        "SMTP_HOST": "smtp.gmail.com",
+        "SMTP_PORT": "465",
+        "SMTP_SECURITY": "tls",
+        "DAILY_GLOBAL_EMAILS": "300",
+        "DAILY_CLIENT_EMAILS": "5"
+  },
+  "durable_objects": { "bindings": [{ "name": "VOICE_MONITOR", "class_name": "VoiceMonitor" }] },
+  "migrations": [{ "tag": "v1", "new_sqlite_classes": ["VoiceMonitor"] }],
+  "d1_databases": [
+    { "binding": "DB", "database_name": "medicareguide", "database_id": "d6919065-9b3f-4f49-ae25-d5004d8cded6", "migrations_dir": "migrations" }
+  ],
+  "ratelimits": [
+    { "name": "CHAT_LIMITER", "namespace_id": "4101", "simple": { "limit": 12, "period": 60 } },
+    { "name": "SPEECH_LIMITER", "namespace_id": "4102", "simple": { "limit": 40, "period": 60 } },
+    { "name": "VOICE_LIMITER", "namespace_id": "4103", "simple": { "limit": 4, "period": 60 } },
+    { "name": "EMAIL_LIMITER", "namespace_id": "4104", "simple": { "limit": 3, "period": 60 } }
+  ],
+  "env": {
+    "preview": {
+      "name": "medicareguide-preview",
+      "vars": {
+        "KEY_PROFILE": "private",
+        "COUNSEL_MODEL": "gpt-6.2-sol",
+        "VOICE_MODEL": "gpt-live-1.1",
+        "LIVE_VOICE_EN": "voice_6b0f56faaac081919d3d9772f56db317",
+        "LIVE_VOICE_ES": "voice_6b0f571150908191b2e09ae12990b02d",
+        "SPEECH_MODEL": "gpt-realtime-2.1-mini",
+        "TURNSTILE_SITE_KEY": "0x4AAAAAAGb0ZHNIPfVSnNEv",
+        "COMPACT_MODEL": "gpt-6-luna",
+        // Generous while the team is developing and testing (raised 2026-12-01). Tokens are weighted:
+        // uncached input + 4 × output; cached input is not counted.
+        "DAILY_GLOBAL_TOKEN_BUDGET": "60000000",
+        "DAILY_CLIENT_TOKEN_BUDGET": "30000000",
+        "DAILY_GLOBAL_VOICE_MINUTES": "900",
+        "DAILY_CLIENT_VOICE_MINUTES": "300",
+        // Transcript email: sent from this address (change it here). Needs the SMTP_PASSWORD secret (npm run secrets:<env>).
+        "EMAIL_FROM": "thecoeurnix@gmail.com",
+        "EMAIL_FROM_NAME": "MediCarol",
+        "SMTP_HOST": "smtp.gmail.com",
+        "SMTP_PORT": "465",
+        "SMTP_SECURITY": "tls",
+        "DAILY_GLOBAL_EMAILS": "300",
+        "DAILY_CLIENT_EMAILS": "5"
+      },
+      "durable_objects": { "bindings": [{ "name": "VOICE_MONITOR", "class_name": "VoiceMonitor" }] },
+      "d1_databases": [
+        { "binding": "DB", "database_name": "medicareguide-preview", "database_id": "50b33e11-5927-47d8-b609-859f3015b16f", "migrations_dir": "migrations" }
+      ],
+      "ratelimits": [
+        { "name": "CHAT_LIMITER", "namespace_id": "4201", "simple": { "limit": 20, "period": 60 } },
+        { "name": "SPEECH_LIMITER", "namespace_id": "4202", "simple": { "limit": 60, "period": 60 } },
+        { "name": "VOICE_LIMITER", "namespace_id": "4203", "simple": { "limit": 6, "period": 60 } },
+        { "name": "EMAIL_LIMITER", "namespace_id": "4204", "simple": { "limit": 3, "period": 60 } }
+      ]
+    }
+  }
+}

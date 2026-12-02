@@ -1,0 +1,9 @@
+# Security headers for the app's pages and files (served by Cloudflare static assets; the API sets its own).
+# The page only talks to its own origin: chat, speech and voice setup go through /api/*. Voice audio uses WebRTC,
+# which CSP does not govern. Photos are previewed from data:/blob: URLs; transcripts download from blob: URLs.
+/*
+  Content-Security-Policy: default-src 'self'; script-src 'self' https://challenges.cloudflare.com; style-src 'self'; img-src 'self' data: blob:; media-src 'self' blob:; connect-src 'self'; frame-src https://challenges.cloudflare.com; font-src 'self'; manifest-src 'self'; worker-src 'none'; object-src 'none'; base-uri 'none'; form-action 'self'; frame-ancestors 'none'; upgrade-insecure-requests
+  X-Frame-Options: DENY
+  X-Content-Type-Options: nosniff
+  Referrer-Policy: strict-origin-when-cross-origin
+  Permissions-Policy: microphone=(self), camera=(self), geolocation=(), payment=(), usb=(), interest-cohort=()

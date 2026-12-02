@@ -1,0 +1,44 @@
+{
+  "name": "medicareguide",
+  "version": "0.1.0",
+  "private": true,
+  "description": "Free, independent, open-source AI Medicare counseling assistant (Oregon first)",
+  "license": "AGPL-3.0-or-later",
+  "type": "module",
+  "scripts": {
+    "dev": "vite dev",
+    "build": "vite build",
+    "preview": "vite preview",
+    "typecheck": "tsc --noEmit",
+    "test": "vitest run",
+    "check": "npm run typecheck && npm test",
+    "deploy:preview": "node scripts/deploy.mjs preview",
+    "smoke": "node scripts/smoke.mjs",
+    "deploy:production": "node scripts/deploy.mjs production",
+    "secrets:preview": "node scripts/secrets.mjs preview",
+    "secrets:production": "node scripts/secrets.mjs production",
+    "db:migrate:local": "wrangler d1 migrations apply DB --local --env preview",
+    "db:migrate:preview": "wrangler d1 migrations apply DB --remote --env preview",
+    "db:migrate:production": "wrangler d1 migrations apply DB --remote",
+    "data": "uv run pipeline/mg.py",
+    "evals": "uv run evals/run_evals.py",
+    "check:sources": "node scripts/check-sources.mjs"
+  },
+  "devDependencies": {
+    "@cloudflare/vite-plugin": "^1.70.2",
+    "@cloudflare/workers-types": "^5.20261129.1",
+    "@preact/preset-vite": "^2.10.6",
+    "typescript": "^7.0.2",
+    "vite": "^8.4.0",
+    "vitest": "^5.1.2",
+    "wrangler": "^4.169.1"
+  },
+  "dependencies": {
+    "preact": "^11.2.0"
+  },
+  "allowScripts": {
+    "esbuild@0.28.2": true,
+    "workerd@1.20261123.1": true,
+    "workerd@1.20261127.1": true
+  }
+}

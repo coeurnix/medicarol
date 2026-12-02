@@ -1,0 +1,130 @@
+{
+  "id": "20261130-2315",
+  "created": "2026-12-01T07:15:17+00:00",
+  "schema_version": 1,
+  "notes": "First full release: 2026+2027 plans, Part D, RxNorm, NPPES, documents",
+  "years": [
+    2026,
+    2027
+  ],
+  "warnings": [],
+  "counts": {
+    "data_release": 1,
+    "source": 903,
+    "chunk": 3301,
+    "fact": 45,
+    "county": 36,
+    "zip_county": 529,
+    "plan": 214,
+    "plan_county": 1761,
+    "plan_benefit": 3083,
+    "plan_benefit_text": 4295,
+    "drug": 21537,
+    "drug_fts": 21537,
+    "formulary_drug": 210026,
+    "plan_extra_drug": 472,
+    "tier_cost": 24260,
+    "insulin_cost": 6208,
+    "drug_price": 15095,
+    "plan_drug_price": 457931,
+    "pharmacy": 1146,
+    "plan_pharmacy": 145825,
+    "provider": 151764,
+    "provider_fts": 151764
+  },
+  "artifacts": {
+    "cms-landscape": {
+      "2027": {
+        "file": "cy2027-landscape-202611.zip",
+        "stamp": "202611",
+        "retrieved": "2026-12-01T06:43:08+00:00"
+      },
+      "2026": {
+        "file": "cy2026-landscape-202609.zip",
+        "stamp": "202609",
+        "retrieved": "2026-12-01T06:43:09+00:00"
+      }
+    },
+    "cms-pbp": {
+      "2026": {
+        "file": "pbp-benefits-2026.zip",
+        "stamp": null,
+        "retrieved": "2026-12-01T06:43:09+00:00"
+      },
+      "2027": {
+        "file": "pbp-benefits-2027.zip",
+        "stamp": null,
+        "retrieved": "2026-12-01T06:43:10+00:00"
+      }
+    },
+    "cms-partd-puf": {
+      "2027": {
+        "file": "2027_20261118.zip",
+        "stamp": "20261118",
+        "retrieved": "2026-12-01T06:43:10+00:00"
+      }
+    },
+    "cms-partd-spuf": {
+      "2026": {
+        "file": "SPUF_2026_20261007.zip",
+        "stamp": "20261007",
+        "retrieved": "2026-12-01T06:43:11+00:00"
+      }
+    },
+    "census-zcta-county": {
+      "current": {
+        "file": "tab20_zcta520_county20_natl.txt",
+        "stamp": "static",
+        "retrieved": "2026-12-01T06:43:11+00:00"
+      }
+    },
+    "rxnorm-prescribe": {
+      "current": {
+        "file": "RxNorm_full_prescribe_11022026.zip",
+        "stamp": "11022026",
+        "retrieved": "2026-12-01T06:43:12+00:00"
+      }
+    },
+    "nppes": {
+      "current": {
+        "file": "NPPES_Data_Dissemination_November_2026_V2.zip",
+        "stamp": "November_2026",
+        "retrieved": "2026-12-01T06:43:12+00:00"
+      }
+    },
+    "cms-taxonomy": {
+      "current": {
+        "file": "Medicare_Provider_and_Supplier_Taxonomy_Crosswalk_August_2026.csv",
+        "stamp": null,
+        "retrieved": "2026-12-01T06:43:13+00:00"
+      }
+    },
+    "cms-star-ratings": {
+      "2027": {
+        "file": "2027-star-ratings-data-tables-oct-8-2026.zip",
+        "stamp": null,
+        "retrieved": "2026-12-01T06:43:13+00:00"
+      },
+      "2026": {
+        "file": "2026-star-ratings-data-tables.zip",
+        "stamp": null,
+        "retrieved": "2026-12-01T06:43:15+00:00"
+      }
+    }
+  },
+  "sql_sha256": "b591a4b3c89212b0a16ea4844128ca79b882f3c8ce526e059232e58f0d45f962",
+  "sql_bytes": 103600899,
+  "loads": [
+    {
+      "env": "preview",
+      "at": "2026-12-01T07:16:05+00:00",
+      "previous_bookmark": "00000004-00000000-00005134-f6e4bbaed103292be5c4278eb5ba2cc3"
+    }
+  ],
+  "diff_from": "20261130-2312",
+  "count_changes": {
+    "data_release": 1,
+    "source": -4,
+    "chunk": -105
+  }
+}

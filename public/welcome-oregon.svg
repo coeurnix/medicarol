@@ -1,0 +1,83 @@
+﻿<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 480 208">
+  <style>
+    /* A short entrance (the landscape settles into place, the sun rises), then slow ambient motion: the sun glows,
+       birds glide, a cloud drifts and the river glints. Nothing moves for people who ask for reduced motion. */
+    .rise { animation: rise 1.1s cubic-bezier(.2,.7,.2,1) both; }
+    .d1 { animation-delay: .05s; } .d2 { animation-delay: .15s; } .d3 { animation-delay: .25s; } .d4 { animation-delay: .35s; }
+    .sun { animation: sunrise 1.6s cubic-bezier(.2,.7,.2,1) .1s both; }
+    .glow { transform-box: fill-box; transform-origin: center; animation: glow 6s ease-in-out 1.6s infinite; }
+    .birds { animation: glide 16s ease-in-out infinite; }
+    .wing { transform-box: fill-box; transform-origin: center; animation: flap 1.4s ease-in-out infinite; }
+    .cloud { animation: drift 48s linear infinite; }
+    .glint { animation: glint 3.2s ease-in-out infinite; }
+    .glint:nth-child(2) { animation-delay: 1.1s; } .glint:nth-child(3) { animation-delay: 2.2s; }
+    .sway { transform-box: fill-box; transform-origin: 50% 100%; animation: sway 7s ease-in-out infinite; }
+    .sway.b { animation-duration: 8.5s; animation-delay: -3s; }
+    @keyframes rise { from { transform: translateY(14px); } to { transform: none; } }
+    @keyframes sunrise { from { transform: translateY(30px); } to { transform: none; } }
+    @keyframes glow { 0%, 100% { transform: scale(1); opacity: 1; } 50% { transform: scale(1.12); opacity: .75; } }
+    @keyframes glide { 0%, 100% { transform: translate(0, 0); } 25% { transform: translate(14px, -4px); } 50% { transform: translate(28px, 1px); } 75% { transform: translate(12px, 3px); } }
+    @keyframes flap { 0%, 100% { transform: scaleY(1); } 50% { transform: scaleY(.55); } }
+    @keyframes drift { from { transform: translateX(-90px); } to { transform: translateX(520px); } }
+    @keyframes glint { 0%, 100% { opacity: .25; } 50% { opacity: 1; } }
+    @keyframes sway { 0%, 100% { transform: rotate(0); } 50% { transform: rotate(1.6deg); } }
+    @media (prefers-reduced-motion: reduce) { * { animation: none !important; } }
+  </style>
+  <defs>
+    <!-- The landscape itself forms Carol's speech bubble. -->
+    <clipPath id="scene">
+      <path d="M52 8h376q32 0 32 32v110q0 32-32 32H134l-43 23 7-23H52q-32 0-32-32V40Q20 8 52 8Z"/>
+    </clipPath>
+    <linearGradient id="sky" x2="0" y2="1" gradientUnits="objectBoundingBox">
+      <stop stop-color="#99cdd4"/><stop offset=".72" stop-color="#ffe9b9"/>
+    </linearGradient>
+    <radialGradient id="halo">
+      <stop offset=".55" stop-color="#ffefbd"/><stop offset="1" stop-color="#ffefbd" stop-opacity="0"/>
+    </radialGradient>
+    <path id="fir" d="m0 0-4 12 2-.8-5 10 3-1-6 11 8-2v5h4v-5l8 2-6-11 3 1-5-10 2 .8Z"/>
+  </defs>
+  <g clip-path="url(#scene)">
+    <path fill="url(#sky)" d="M20 8h440v197H20z"/>
+    <g class="sun">
+      <circle class="glow" cx="330" cy="61" r="46" fill="url(#halo)"/>
+      <circle cx="330" cy="61" r="35" fill="#ffefbd"/>
+      <circle cx="330" cy="61" r="27" fill="#ffc46c"/>
+    </g>
+    <g class="cloud" fill="#ffffff" opacity=".55">
+      <path d="M40 40q2-9 12-8 4-7 13-4 8-3 12 4 8 0 8 8Z"/>
+    </g>
+    <g class="birds" fill="none" stroke="#42676b" stroke-width="1.8" stroke-linecap="round">
+      <path class="wing" d="M85 51q6-1 10 4 1-5 7-7"/>
+      <path class="wing" style="animation-delay:-.5s" d="M108 40q4 0 7 3 2-4 6-5"/>
+    </g>
+    <path class="rise d1" fill="#94babe" d="m20 115 61-31 49 18 41-24 52 21 53-25 51 18 54-28 79 27v62H20Z"/>
+    <g class="rise d2">
+      <path fill="#467d87" d="m77 139 76-37 37-21 18-6 32-37 8-2 13 19 15 11 8 12 87 49v24H77Z"/>
+      <path fill="#75a3a7" d="m248 36 13 19 15 11 8 12 87 49-56-17-41-21-15-17-14-9-7 8 6-20Z"/>
+      <path fill="#fff7df" d="m204 79 36-41 8-2 13 19 15 11-17-6-8-9-3 9-5-5-13 13 6-14-17 18Z"/>
+    </g>
+    <g class="rise d3">
+      <path fill="#548c83" d="M20 108q41-11 84 5t98 12q70-8 110-21t80-10q31 2 68-10v93H20Z"/>
+      <path fill="#346f68" d="M20 93q49 0 94 26t111 18q42-2 77-17t77-16q40-2 81-26v105H20Z"/>
+    </g>
+    <g class="rise d4">
+      <!-- Widening bends carry the eye from the foothills to the foreground. -->
+      <path fill="#c3e2da" d="M293 122q-8 5-40 10-49 8-21 12l38 5q54 9-6 25l-105 31H70q32-21 100-36l46-10q33-7 1-10-58-6-31-14 17-5 56-7 30-2 51-6Z"/>
+      <path fill="#22594e" d="M20 122q47 1 84 18t82 17q-47 9-69 21l-29 27H20Zm440-8q-44 4-76 25t-79 27q73-6 155-2Z"/>
+      <g fill="#174c45">
+        <g class="sway"><use href="#fir" transform="translate(35 68) scale(2.1)"/></g>
+        <g class="sway b"><use href="#fir" transform="translate(62 98) scale(1.33)"/></g>
+        <use href="#fir" transform="translate(81 114) scale(.85)"/>
+        <g class="sway b"><use href="#fir" transform="translate(428 82) scale(1.35)"/></g>
+        <g class="sway"><use href="#fir" transform="translate(447 62) scale(1.85)"/></g>
+        <use href="#fir" transform="translate(411 103) scale(.82)"/>
+      </g>
+      <path fill="#143e3c" d="M20 153q45-11 92 10l29 10q-28 14-46 32H20Zm440-12q-39-5-84 12t-80 23q-33 5-52 15h216Z"/>
+      <g fill="none" stroke="#eaf4df" stroke-width="2" stroke-linecap="round">
+        <path class="glint" d="M218 154h15"/>
+        <path class="glint" d="M179 167h17"/>
+        <path class="glint" d="M156 174h12"/>
+      </g>
+    </g>
+  </g>
+</svg>

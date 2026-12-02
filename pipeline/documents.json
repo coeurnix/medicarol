@@ -1,0 +1,336 @@
+{
+  "$comment": "Knowledge-base documents. Crawls are limited to the include/exclude path rules. 'manual' sources are files an administrator downloads by hand into data/manual/ because the publisher blocks automated retrieval (see docs/DATA_SOURCES.md).",
+  "crawls": [
+    {
+      "id": "medicare-gov",
+      "publisher": "Medicare.gov (CMS)",
+      "language": "en",
+      "sitemap": "https://www.medicare.gov/sitemap.xml",
+      "include": [
+        "^/basics/",
+        "^/health-drug-plans/",
+        "^/providers-services/",
+        "^/coverage/",
+        "^/publications/[^/]+\\.pdf$",
+        "^/prescription-payment-plan",
+        "^/care-compare/resources/"
+      ],
+      "exclude": [
+        "-(le|LE)-",
+        "(?i)(arabic|armenian|chinese|farsi|french|german|greek|haitian|italian|japanese|korean|polish|portuguese|russian|tagalog|vietnamese|somali|cambodian|hmong)",
+        "-s-",
+        "\\.(mobi|epub)$",
+        "/coverage/search",
+        "/basics/forms-publications-mailings/forms/",
+        "(?i)/publications/\\d+-(k|v|c|s|t|r|f|g|i|j|ar|arb|hc|qhc|por|far|pol|gr|ben|hi|ilo|amh|ls|le|gu)-",
+        "-s\\.pdf$",
+        "oopc_specs"
+      ],
+      "cadence": "monthly"
+    },
+    {
+      "id": "medicare-gov-es",
+      "publisher": "Medicare.gov (CMS)",
+      "language": "es",
+      "sitemap": "https://es.medicare.gov/sitemap.xml",
+      "include": [
+        "^/basics/",
+        "^/health-drug-plans/",
+        "^/providers-services/",
+        "^/coverage/",
+        "^/prescription-payment-plan"
+      ],
+      "exclude": [
+        "/coverage/search",
+        "\\.pdf$"
+      ],
+      "cadence": "monthly"
+    },
+    {
+      "id": "shiba",
+      "publisher": "Oregon SHIBA (Senior Health Insurance Benefits Assistance)",
+      "language": "en",
+      "start": [
+        "https://shiba.oregon.gov/"
+      ],
+      "follow_hosts": [
+        "shiba.oregon.gov"
+      ],
+      "include": [
+        "^/(medicare-65|get-help|about-us|medicare-under-65|Pages)/?",
+        "^/$"
+      ],
+      "exclude": [
+        "(?i)\\.(docx?|xlsx?|jpg|png)$",
+        "(?i)/Lists/",
+        "(?i)/_layouts/"
+      ],
+      "max_pages": 80,
+      "cadence": "monthly"
+    },
+    {
+      "id": "oha-ohp",
+      "publisher": "Oregon Health Authority",
+      "language": "en",
+      "start": [
+        "https://www.oregon.gov/oha/HSD/OHP/Pages/Medicare.aspx"
+      ],
+      "follow_hosts": [],
+      "max_pages": 1,
+      "cadence": "monthly"
+    }
+  ],
+  "files": [
+    {
+      "id": "medicare-and-you-es",
+      "title": "Medicare y Usted",
+      "publisher": "Medicare.gov (CMS)",
+      "language": "es",
+      "url": "https://www.medicare.gov/publications/10050-s-medicare-and-you.pdf",
+      "cadence": "annual (September)"
+    },
+    {
+      "id": "medigap-guide-es",
+      "title": "Cómo escoger una póliza Medigap",
+      "publisher": "Medicare.gov (CMS)",
+      "language": "es",
+      "url": "https://www.medicare.gov/publications/02110-s-choosing-a-medigap-policy.pdf",
+      "cadence": "annual"
+    },
+    {
+      "id": "partd-guide-es",
+      "title": "Su guía de la cobertura de medicamentos de Medicare",
+      "publisher": "Medicare.gov (CMS)",
+      "language": "es",
+      "url": "https://www.medicare.gov/publications/11109-s-your-guide-to-medicare-drug-coverage.pdf",
+      "cadence": "annual"
+    },
+    {
+      "id": "appeals-es",
+      "title": "Las apelaciones de Medicare",
+      "publisher": "Medicare.gov (CMS)",
+      "language": "es",
+      "url": "https://www.medicare.gov/publications/11525-s-medicare-appeals.pdf",
+      "cadence": "annual"
+    },
+    {
+      "id": "enrolling-ab-es",
+      "title": "Inscripción en la Parte A y la Parte B de Medicare",
+      "publisher": "Medicare.gov (CMS)",
+      "language": "es",
+      "url": "https://www.medicare.gov/publications/11036-s-enrolling-part-a-part-b.pdf",
+      "cadence": "annual"
+    },
+    {
+      "id": "help-costs-es",
+      "title": "Obtenga ayuda con sus costos de Medicare",
+      "publisher": "Medicare.gov (CMS)",
+      "language": "es",
+      "url": "https://www.medicare.gov/publications/10126-s-get-help-with-your-medicare-costs-getting-started.pdf",
+      "cadence": "annual"
+    },
+    {
+      "id": "other-insurance-es",
+      "title": "Cómo funciona Medicare con otros seguros",
+      "publisher": "Medicare.gov (CMS)",
+      "language": "es",
+      "url": "https://www.medicare.gov/publications/02179-s-how-medicare-works-with-other-insurance508.pdf",
+      "cadence": "annual"
+    },
+    {
+      "id": "ma-guide-es",
+      "title": "Entendiendo los planes Medicare Advantage",
+      "publisher": "Medicare.gov (CMS)",
+      "language": "es",
+      "url": "https://www.medicare.gov/publications/12026-s-understanding-medicare-advantage.pdf",
+      "cadence": "annual"
+    },
+    {
+      "id": "shiba-guide-2027",
+      "title": "Oregon Guide to Medicare Insurance Plans 2027",
+      "publisher": "Oregon SHIBA",
+      "language": "en",
+      "plan_year": 2027,
+      "url": "https://sharedsystems.dhsoha.state.or.us/DHSForms/Served/se-3886-2027.pdf",
+      "cadence": "annual (October) with corrections"
+    },
+    {
+      "id": "shiba-guide-2026",
+      "title": "Oregon Guide to Medicare Insurance Plans 2026",
+      "publisher": "Oregon SHIBA",
+      "language": "en",
+      "plan_year": 2026,
+      "url": "https://sharedsystems.dhsoha.state.or.us/DHSForms/Served/se-3886-2026.pdf",
+      "cadence": "annual"
+    },
+    {
+      "id": "shiba-guide-2026-es",
+      "title": "Guía de Oregon para los planes de seguro de Medicare 2026",
+      "publisher": "Oregon SHIBA",
+      "language": "es",
+      "plan_year": 2026,
+      "url": "https://sharedsystems.dhsoha.state.or.us/DHSForms/Served/ds-3886-2026.pdf",
+      "cadence": "annual"
+    },
+    {
+      "id": "shiba-msp-lis-2026",
+      "title": "2026 Medicare Savings Program and Extra Help fact sheet (Oregon)",
+      "publisher": "Oregon SHIBA / ODHS",
+      "language": "en",
+      "plan_year": 2026,
+      "url": "https://shiba.oregon.gov/get-help/Documents/2026-msp-lis-fs.pdf",
+      "cadence": "annual (spring)"
+    },
+    {
+      "id": "shiba-brochure",
+      "title": "SHIBA: Free Medicare counseling",
+      "publisher": "Oregon SHIBA",
+      "language": "en",
+      "url": "https://sharedsystems.dhsoha.state.or.us/DHSForms/Served/de3985.pdf",
+      "cadence": "yearly"
+    },
+    {
+      "id": "shiba-brochure-es",
+      "title": "SHIBA: Asesoría gratuita sobre Medicare",
+      "publisher": "Oregon SHIBA",
+      "language": "es",
+      "url": "https://sharedsystems.dhsoha.state.or.us/DHSForms/Served/ds3985.pdf",
+      "cadence": "yearly"
+    },
+    {
+      "id": "dfr-birthday-rule",
+      "$comment": "Replaces oregon.public.law's copy of OAR 836-052-0143, which still showed the pre-2023 window (birthday + 30 days). The rule since 2023-01-01 is 30 days before through 30 days after the birthday. The Secretary of State's rule page redirects automated requests.",
+      "title": "When can you switch Medigap plans: Oregon birthday rule fact sheet (Division of Financial Regulation, March 2023)",
+      "publisher": "Oregon Division of Financial Regulation",
+      "language": "en",
+      "url": "https://shiba.oregon.gov/Documents/4845-ins-birthday-rule-2023.pdf",
+      "cadence": "yearly"
+    },
+    {
+      "id": "oar-836-052-0142",
+      "title": "OAR 836-052-0142: Guaranteed issue for eligible persons (Medicare supplement)",
+      "publisher": "Oregon Administrative Rules (via oregon.public.law)",
+      "language": "en",
+      "url": "https://oregon.public.law/rules/oar_836-052-0142",
+      "cadence": "yearly"
+    },
+    {
+      "id": "oar-836-052-0138",
+      "title": "OAR 836-052-0138: Open enrollment (Medicare supplement)",
+      "publisher": "Oregon Administrative Rules (via oregon.public.law)",
+      "language": "en",
+      "url": "https://oregon.public.law/rules/oar_836-052-0138",
+      "cadence": "yearly"
+    },
+    {
+      "id": "fr-2027-part-b",
+      "title": "CY 2027 Part B premium, deductible, and income-related adjustments (Federal Register 2026-23601)",
+      "publisher": "Federal Register (CMS)",
+      "language": "en",
+      "plan_year": 2027,
+      "url": "https://www.federalregister.gov/documents/full_text/text/2026/11/19/2026-23601.txt",
+      "cadence": "annual (November)"
+    },
+    {
+      "id": "fr-2027-part-a-deductible",
+      "title": "CY 2027 Part A inpatient hospital deductible and coinsurance (Federal Register 2026-23603)",
+      "publisher": "Federal Register (CMS)",
+      "language": "en",
+      "plan_year": 2027,
+      "url": "https://www.federalregister.gov/documents/full_text/text/2026/11/19/2026-23603.txt",
+      "cadence": "annual (November)"
+    },
+    {
+      "id": "fr-2027-part-a-premium",
+      "title": "CY 2027 Part A premiums (Federal Register 2026-23604)",
+      "publisher": "Federal Register (CMS)",
+      "language": "en",
+      "plan_year": 2027,
+      "url": "https://www.federalregister.gov/documents/full_text/text/2026/11/19/2026-23604.txt",
+      "cadence": "annual (November)"
+    },
+    {
+      "id": "fr-2027-appeals-aic",
+      "title": "CY 2027 Medicare appeals amount-in-controversy thresholds (Federal Register 2026-19016)",
+      "publisher": "Federal Register (CMS)",
+      "language": "en",
+      "plan_year": 2027,
+      "url": "https://www.federalregister.gov/documents/full_text/text/2026/09/16/2026-19016.txt",
+      "cadence": "annual (September)"
+    },
+    {
+      "id": "fr-2026-part-b",
+      "title": "CY 2026 Part B premium, deductible, and income-related adjustments (Federal Register 2025-20251)",
+      "publisher": "Federal Register (CMS)",
+      "language": "en",
+      "plan_year": 2026,
+      "url": "https://www.federalregister.gov/documents/full_text/text/2025/11/19/2025-20251.txt",
+      "cadence": "annual (November)"
+    },
+    {
+      "id": "fr-2026-part-a-deductible",
+      "title": "CY 2026 Part A inpatient hospital deductible and coinsurance (Federal Register 2025-20249)",
+      "publisher": "Federal Register (CMS)",
+      "language": "en",
+      "plan_year": 2026,
+      "url": "https://www.federalregister.gov/documents/full_text/text/2025/11/19/2025-20249.txt",
+      "cadence": "annual (November)"
+    },
+    {
+      "id": "fr-2026-part-a-premium",
+      "title": "CY 2026 Part A premiums (Federal Register 2025-20250)",
+      "publisher": "Federal Register (CMS)",
+      "language": "en",
+      "plan_year": 2026,
+      "url": "https://www.federalregister.gov/documents/full_text/text/2025/11/19/2025-20250.txt",
+      "cadence": "annual (November)"
+    },
+    {
+      "id": "fr-2026-appeals-aic",
+      "title": "CY 2026 Medicare appeals amount-in-controversy thresholds (Federal Register 2025-21879)",
+      "publisher": "Federal Register (CMS)",
+      "language": "en",
+      "plan_year": 2026,
+      "url": "https://www.federalregister.gov/documents/full_text/text/2025/12/04/2025-21879.txt",
+      "cadence": "annual"
+    },
+    {
+      "id": "cms-landscape-readme-2027",
+      "title": "CY2027 Landscape file notes (CMS)",
+      "publisher": "Centers for Medicare & Medicaid Services",
+      "language": "en",
+      "plan_year": 2027,
+      "from_dataset": "cms-landscape",
+      "cadence": "with dataset"
+    }
+  ],
+  "manual": [
+    {
+      "id": "ssa-medicare-booklet",
+      "title": "Medicare (SSA Publication No. 05-10043)",
+      "publisher": "Social Security Administration",
+      "language": "en",
+      "file": "data/manual/EN-05-10043.pdf",
+      "url": "https://www.ssa.gov/pubs/EN-05-10043.pdf",
+      "note": "ssa.gov blocks automated downloads; download in a browser."
+    },
+    {
+      "id": "ssa-medicare-booklet-es",
+      "title": "Medicare (Publicación No. 05-10943)",
+      "publisher": "Social Security Administration",
+      "language": "es",
+      "file": "data/manual/ES-05-10943.pdf",
+      "url": "https://www.ssa.gov/pubs/ES-05-10943.pdf",
+      "note": "ssa.gov blocks automated downloads; download in a browser."
+    },
+    {
+      "id": "ssa-extra-help",
+      "title": "Understanding the Extra Help With Your Medicare Prescription Drug Plan (SSA 05-10508)",
+      "publisher": "Social Security Administration",
+      "language": "en",
+      "file": "data/manual/EN-05-10508.pdf",
+      "url": "https://www.ssa.gov/pubs/EN-05-10508.pdf",
+      "note": "ssa.gov blocks automated downloads; download in a browser."
+    }
+  ]
+}

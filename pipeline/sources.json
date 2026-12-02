@@ -1,0 +1,90 @@
+{
+  "$comment": "Registry of authoritative sources. Each source is discovered, fetched, and processed by pipeline/mg.py. 'cadence' is the recommended check frequency; 'years' lists the plan years kept active. See docs/DATA_SOURCES.md.",
+  "state": "OR",
+  "years": [2026, 2027],
+  "datasets": [
+    {
+      "id": "cms-landscape",
+      "title": "CMS Medicare Advantage and Part D Landscape Source Files",
+      "publisher": "Centers for Medicare & Medicaid Services",
+      "page": "https://www.cms.gov/medicare/coverage/prescription-drug-coverage",
+      "discover": { "method": "page_links", "pattern": "/files/zip/cy(?P<year>\\d{4})-landscape-(?P<stamp>\\d{6})\\.zip" },
+      "cadence": "monthly from September to December; occasional revisions",
+      "license": "U.S. government work; public domain"
+    },
+    {
+      "id": "cms-pbp",
+      "title": "CMS Plan Benefit Package (PBP) Benefits Data",
+      "publisher": "Centers for Medicare & Medicaid Services",
+      "page": "https://www.cms.gov/data-research/statistics-trends-and-reports/medicare-advantagepart-d-contract-and-enrollment-data/benefits-data/pbp-benefits-{year}",
+      "discover": { "method": "page_links", "pattern": "/files/zip/pbp-benefits-(?P<year>\\d{4})[^\"']*\\.zip" },
+      "cadence": "annual (October) with quarterly revisions",
+      "license": "U.S. government work; public domain"
+    },
+    {
+      "id": "cms-partd-puf",
+      "title": "Monthly Prescription Drug Plan Formulary and Pharmacy Network Information",
+      "publisher": "Centers for Medicare & Medicaid Services",
+      "page": "https://data.cms.gov/provider-summary-by-type-of-service/medicare-part-d-prescribers/monthly-prescription-drug-plan-formulary-and-pharmacy-network-information",
+      "discover": { "method": "datacms_catalog", "title_prefix": "Monthly Prescription Drug Plan Formulary and Pharmacy Network Information", "file_pattern": "/(?P<year>\\d{4})_(?P<stamp>\\d{8})\\.zip$" },
+      "superseded_by": "cms-partd-spuf",
+      "cadence": "monthly",
+      "license": "U.S. government work; public domain"
+    },
+    {
+      "id": "cms-partd-spuf",
+      "title": "Quarterly Prescription Drug Plan Formulary, Pharmacy Network, and Pricing Information",
+      "publisher": "Centers for Medicare & Medicaid Services",
+      "page": "https://data.cms.gov/provider-summary-by-type-of-service/medicare-part-d-prescribers/quarterly-prescription-drug-plan-formulary-pharmacy-network-and-pricing-information",
+      "discover": { "method": "datacms_catalog", "title_prefix": "Quarterly Prescription Drug Plan Formulary, Pharmacy Network, and Pricing Information", "file_pattern": "/SPUF_(?P<year>\\d{4})_(?P<stamp>\\d{8})[^/]*\\.zip$" },
+      "cadence": "quarterly",
+      "license": "U.S. government work; public domain"
+    },
+    {
+      "id": "census-zcta-county",
+      "title": "2020 ZIP Code Tabulation Area to County Relationship File",
+      "publisher": "U.S. Census Bureau",
+      "page": "https://www.census.gov/geographies/reference-files/time-series/geo/relationship-files.2020.html",
+      "discover": { "method": "static", "url": "https://www2.census.gov/geo/docs/maps-data/data/rel2020/zcta520/tab20_zcta520_county20_natl.txt", "file": "census-zcta-county-2020.txt" },
+      "cadence": "decennial (check yearly)",
+      "license": "U.S. government work; public domain"
+    },
+    {
+      "id": "rxnorm-prescribe",
+      "title": "RxNorm Current Prescribable Content",
+      "publisher": "U.S. National Library of Medicine",
+      "page": "https://www.nlm.nih.gov/research/umls/rxnorm/docs/rxnormfiles.html",
+      "discover": { "method": "page_links", "pattern": "https://download\\.nlm\\.nih\\.gov/rxnorm/RxNorm_full_prescribe_(?P<stamp>\\d{8})\\.zip", "stamp_format": "MMDDYYYY" },
+      "cadence": "monthly (first Monday)",
+      "license": "No license required for the Current Prescribable Content subset. Attribution: 'This product uses publicly available data from the U.S. National Library of Medicine (NLM), National Institutes of Health, Department of Health and Human Services; NLM is not responsible for the product and does not endorse or recommend this or any other product.'"
+    },
+    {
+      "id": "nppes",
+      "title": "NPPES Downloadable File (National Provider Identifiers)",
+      "publisher": "Centers for Medicare & Medicaid Services",
+      "page": "https://download.cms.gov/nppes/NPI_Files.html",
+      "discover": { "method": "page_links", "pattern": "NPPES_Data_Dissemination_(?P<stamp>[A-Za-z]+_\\d{4})_V2\\.zip", "base": "https://download.cms.gov/nppes/" },
+      "cadence": "monthly",
+      "license": "U.S. government work; public domain. NPI issuance does not validate licensure or credentials."
+    },
+    {
+      "id": "cms-taxonomy",
+      "title": "Medicare Provider and Supplier Taxonomy Crosswalk",
+      "publisher": "Centers for Medicare & Medicaid Services",
+      "page": "https://data.cms.gov/provider-characteristics/medicare-provider-supplier-enrollment/medicare-provider-and-supplier-taxonomy-crosswalk",
+      "discover": { "method": "datacms_catalog", "title_prefix": "Medicare Provider and Supplier Taxonomy Crosswalk", "file_pattern": "/Medicare_Provider_and_Supplier_Taxonomy_Crosswalk_[A-Za-z]+_\\d{4}\\.csv$" },
+      "cadence": "semiannual",
+      "license": "U.S. government work; public domain"
+    },
+    {
+      "id": "cms-star-ratings",
+      "title": "Medicare Part C and D Star Ratings Data",
+      "publisher": "Centers for Medicare & Medicaid Services",
+      "page": "https://www.cms.gov/medicare/health-drug-plans/part-c-d-performance-data",
+      "discover": { "method": "page_links", "pattern": "/files/zip/(?P<year>\\d{4})-star-ratings-data-tables[^\"']*\\.zip" },
+      "cadence": "annual (October) with occasional corrections",
+      "license": "U.S. government work; public domain"
+    }
+  ],
+  "documents": "pipeline/documents.json"
+}
