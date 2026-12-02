@@ -54,10 +54,9 @@ by the project owner. `npm run secrets:production` and `npm run deploy:productio
 - [ ] WAF rate limiting rule for `/api/*` in addition to the Worker rate-limit bindings.
 - [x] Transcript email sending domain `medicarol.coeurnix.party` enabled for Cloudflare Email Sending, DNS records
       created (2026-12-02). Email on for preview.
-- [ ] Turn off **Email preview** for `medicarol.coeurnix.party` in the dashboard (Compute → Email Service → Email
-      Sending → domain → Settings), so Cloudflare doesn't store message bodies. Then set `EMAIL_ENABLED` to `"true"`
-      for production and apply migration 0004 (email counters). Send tests to Gmail and Outlook addresses and check
-      they aren't marked as spam.
+- [x] **Email preview** turned off for `medicarol.coeurnix.party` (2026-12-02), so Cloudflare doesn't store message
+      bodies. A test from preview reached Gmail's inbox (not spam). `EMAIL_ENABLED` is `"true"` everywhere.
+- [ ] Production: apply migration 0004 (email counters) with the other migrations; send a test to an Outlook address.
 - [ ] Adviser: review counselor mode (`counseling/counselor-mode.md`) with a SHIBA counselor.
 - [ ] Re-test the provider directories each plan year (`NETWORK_LIVE=1 npx vitest run test/networks-live.test.ts`);
       add organizations whose public directories become reachable (Centene/Wellcare, PacificSource, Regence, Kaiser,

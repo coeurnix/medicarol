@@ -17,14 +17,14 @@ notice shown in the app is in `src/web/sheets.tsx` (`PRIVACY`).
 | Usage counters | D1 `usage_daily`: day, salted daily-rotating client hash, token/second/char counts | 14 days (daily cron) |
 | Counselor mode | The client's facts are kept in memory only (like shared-computer mode); "New client" clears them | Until the page closes or "New client" |
 | Network check | Worker → the plan organization's public provider directory: the clinician's NPI (public) and the plan's CMS id. Nothing about the person | Responses cached by Cloudflare for up to 24 hours |
-| Transcript email (only when the person asks) | Worker → Cloudflare Email Service → the recipient's mail provider: the address they enter, their signed questions and Carol's answers | Not stored or logged by MediCarol; no mailbox keeps a sent copy. Cloudflare keeps delivery records (recipient, status) in the account's Activity log; message bodies only if "Email preview" is on (must be off). Replies go to `EMAIL_REPLY_TO` |
+| Transcript email (only when the person asks) | Worker → Cloudflare Email Service → the recipient's mail provider: the address they enter, their signed questions and Carol's answers | Not stored or logged by MediCarol; no mailbox keeps a sent copy. Cloudflare keeps delivery records (recipient, status) in the account's Activity log; message bodies only if "Email preview" is on (it is off). Replies go to `EMAIL_REPLY_TO` |
 | Logs | Workers observability: route, status, timings, token counts, tool names; for errors only the error kind, HTTP status and provider error code (`src/worker/log.ts`) | Cloudflare log retention. **Never** request/response bodies or error message text |
 
 ## Minimization controls
 
-- Email: sent by Cloudflare Email Service, not from a mailbox, so no "Sent" copy exists. Turn off "Email preview"
-  for `medicarol.coeurnix.party` (Email Sending → domain → Settings); otherwise Cloudflare stores message bodies for
-  about seven days. Replies to a transcript go to `EMAIL_REPLY_TO` and may quote it; the email's footer says so.
+- Email: sent by Cloudflare Email Service, not from a mailbox, so no "Sent" copy exists. "Email preview" is off for
+  `medicarol.coeurnix.party` (turned off 2026-12-02; keep it off), so Cloudflare doesn't store message bodies; it
+  keeps delivery records only. Replies to a transcript go to `EMAIL_REPLY_TO` and may quote it; the email's footer says so.
   The address and content never appear in MediCarol's logs (only the number of exchanges, timing and language).
 - Names: people may tell Carol what to call them (DECISIONS #32). The name is saved only in the encrypted on-device
   profile (memory-only in counselor and shared-computer modes), sent with requests like other profile facts, and

@@ -29,7 +29,7 @@
         // Transcript email through Cloudflare Email Service (send_email binding below). EMAIL_FROM must be on a domain
         // onboarded to Email Sending (wrangler email sending enable <domain>), with "Email preview" turned off in the
         // dashboard. Replies go to EMAIL_REPLY_TO. Change them here.
-        "EMAIL_ENABLED": "false",
+        "EMAIL_ENABLED": "true",
         "EMAIL_FROM": "carol@medicarol.coeurnix.party",
         "EMAIL_FROM_NAME": "MediCarol",
         "EMAIL_REPLY_TO": "thecoeurnix@gmail.com",
