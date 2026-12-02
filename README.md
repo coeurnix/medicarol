@@ -1,100 +1,166 @@
 # MediCarol: Your Medicare Guide
 
-Free, independent, open-source help understanding Medicare — starting with Oregon.
+**A free, open-source AI assistant that helps people in Oregon understand their Medicare choices, in English or
+Spanish, by typing or by talking.**
 
-People talk or type with **Carol**, an AI assistant that explains Medicare in plain English or Spanish, compares
-Medicare Advantage, Part D, and Medigap options using official public data, estimates drug costs, screens for help
-paying costs, explains letters and appeals, and refers people to Oregon SHIBA for free one-on-one counseling.
-Carol is clearly an AI; MediCarol sells nothing, takes no commissions, shows no ads, and never enrolls anyone.
+> **Status (December 2026): testing.** MediCarol is being tested with Medicare counselors and people with Medicare
+> before any public launch. It is not yet a public service. The work that remains before launch is listed openly in
+> the [launch checklist](docs/LAUNCH_CHECKLIST.md).
 
-> **Status: preparing to launch.** The preview runs with the private-data API key, Turnstile, and server-side cost
-> controls. Production is deployed once [docs/LAUNCH_CHECKLIST.md](docs/LAUNCH_CHECKLIST.md) is complete.
+## Why it exists
 
-## How it works
+Medicare decisions are hard and they come back every year. During Open Enrollment, people compare dozens of
+plans that differ in premiums, drug costs, doctor networks and rules, and many people who qualify for help paying
+their costs never apply. Free, unbiased counseling exists. In Oregon it is SHIBA (Senior Health Insurance Benefits
+Assistance), but trained counselors have limited hours and the busiest weeks are the same for everyone.
 
-```
-Browser (Preact PWA)                 Cloudflare Worker                         OpenAI
- ─ chat UI, voice, photos     ─►  /api/chat  ── Carol agent loop ──────────►  Sol 6.2 (Responses API, store:false)
- ─ encrypted local profile          │   tools: plan search, drug costs,
- ─ read-aloud player                │   knowledge search, assistance screen
-                              ─►  /api/speech  (Realtime mini, verbatim) ─►  GPT-Realtime 2.1 Mini
-                              ─►  /api/voice/session (SDP broker) ────────►  GPT-Live 1.1 (WebRTC, client delegation)
-                                    │
-                                    ▼
-                                  D1 (SQLite): plans, benefits, formularies, drug prices, pharmacies,
-                                  providers, documents + FTS5, official figures — built by the data pipeline
-```
+MediCarol gives people a patient, always-available guide for the questions they can answer themselves, and sends
+them to SHIBA's counselors when a person should take over. It also gives counselors a quick reference while
+they help a client.
 
-- **No web search during counseling.** Every fact comes from a local knowledge base built from CMS, Medicare.gov,
-  SHIBA, OHA, Federal Register, RxNorm and NPPES, with provenance and dates, cited in each answer.
-- **Deterministic math.** Plan filtering and the Part D cost simulation (deductible, tiers, insulin cap,
-  out-of-pocket cap, Extra Help) are ordinary tested code — the model never does arithmetic on its own.
-- **One counselor for typing and talking.** Voice runs on GPT-Live, which delegates every substantive request to
-  the same agent; the spoken answer is derived from the written one and read verbatim.
-- **No accounts, no server-side records.** The person's facts live encrypted in their browser; they can review,
-  correct, export, import, or erase them.
-- **For people and for counselors.** Carol can talk with a person about their own Medicare, or with a counselor
-  (SHIBA volunteer, social worker) about a client, without keeping anything about the client.
-- **Networks from the plans themselves.** For UnitedHealthcare, Humana and Devoted plans, Carol checks the plan's
-  public provider directory (CMS-required FHIR API) for whether a doctor is listed.
-- **Email a copy.** People can email themselves the whole conversation with its sources, sent through Cloudflare
-  Email Service (no mailbox keeps a copy).
+## What it does
 
-More: [docs/ARCHITECTURE.md](docs/ARCHITECTURE.md) · [docs/PRIVACY.md](docs/PRIVACY.md) ·
-[docs/DATA_SOURCES.md](docs/DATA_SOURCES.md) · [docs/DECISIONS.md](docs/DECISIONS.md) ·
-[evals/README.md](evals/README.md)
+People talk or type with **Carol**, an AI assistant. Carol always says she is an AI, not a person.
 
-## Repository
+**For people with Medicare and their families**
+- Explains Medicare in plain language: the parts of Medicare, enrollment deadlines and penalties, Medigap, and how
+  Medicare works with other coverage such as employer plans or the Oregon Health Plan (Medicaid).
+- Lists the 2027 Medicare Advantage and drug plans available in the person's county and compares them. She doesn't
+  pick one for the person.
+- Checks whether the person's medicines are covered by a plan and estimates their yearly drug costs.
+- Checks whether a doctor is listed in a plan's network, for plans whose insurers publish a public directory.
+- Screens for programs that help pay Medicare costs (Extra Help and the Medicare Savings Programs) and explains how
+  to apply.
+- Explains confusing letters, such as a plan ending or a coverage denial, and how to appeal.
+- Gives the phone numbers to call next, especially Oregon SHIBA's free counseling line.
 
-| Path | What |
+**For counselors** (SHIBA volunteers, social workers, others who help people with Medicare)
+- A "counselor mode" chosen at the start: Carol talks with the counselor as a colleague about a client, with the
+  rules, deadlines and documents to check, and keeps nothing about the client after the page closes.
+
+**Ways to use it**
+- On a phone, tablet or computer, with no app to install and no account.
+- By typing, or by talking out loud with Carol answering in her own voice.
+- In English or Spanish, with adjustable text size and answers that can be read aloud.
+- A person can print, download or email themselves a copy of the conversation, with links to the sources.
+
+## What it does not do
+
+- It does not sell insurance, enroll anyone, take commissions or show advertising. It has no commercial
+  relationship with any insurance company.
+- It does not tell people which plan to choose. It explains the options, and the decision stays with the person.
+- It does not give medical, legal or tax advice.
+- It does not replace SHIBA counselors. It refers people to them.
+- It is not connected with or endorsed by the U.S. government, the Centers for Medicare & Medicaid Services (CMS),
+  or Oregon SHIBA.
+
+## Why its answers can be trusted, and where the limits are
+
+Carol is designed so that her facts come from official sources rather than from the AI's memory:
+
+- **Official sources only.** Before anyone asks a question, MediCarol collects Medicare information from CMS,
+  Medicare.gov, Oregon SHIBA, the Oregon Health Authority, Oregon rules, the National Library of Medicine and the
+  national provider registry. Carol answers from that collection, not from the open internet, and every answer lists
+  its sources with links.
+- **Calculations are done by ordinary, tested software,** not by the AI. This covers plan lists, drug cost estimates
+  and eligibility screening.
+- **Key rules are written down by people.** A list of must-cover statements (for example, enrollment deadlines and
+  penalties), each tied to an official source in English and Spanish, is checked against every answer. Missing points
+  are added automatically.
+- **Measured, not assumed.** Carol is tested against realistic made-up situations, such as a person with Medicare
+  and Medicaid, someone still working at 65, a rural rancher, Spanish speakers, and a counselor asking about a
+  client. Each conversation is graded against expectations written in advance. In the latest run (December 2,
+  2026), 95% of the required points were met across 14 situations, each run twice. A volunteer Medicare adviser is
+  reviewing these cases and results. The full reports are in the repository.
+
+Limits to know:
+- Like any AI, Carol can make mistakes. She says so, and important decisions should be confirmed with the plan or
+  with SHIBA.
+- It covers Oregon only, for the 2026 and 2027 plan years.
+- Network checks work for UnitedHealthcare, Humana and Devoted plans (44 of about 95 Oregon Medicare Advantage plans
+  in 2027). For other plans, Carol gives the plan's directory link and phone number.
+- Accessibility (screen readers, magnification) and the Spanish wording are still to be reviewed by specialists.
+
+## Privacy
+
+MediCarol was designed to collect as little as possible and to keep nothing it doesn't need.
+
+- **No accounts and no records on MediCarol's servers.** What a person tells Carol, such as their ZIP code, medicines,
+  doctors and a first name if they want to give one, is saved only on their own device, encrypted. They can see,
+  correct or erase it at any time. On a shared computer, or in counselor mode, nothing is saved at all.
+- **What does leave the device.** To answer, the question and the recent conversation are sent to OpenAI, the
+  company that runs the AI models. MediCarol uses OpenAI's settings for not storing conversations and not using them
+  for training. OpenAI may still keep data for a limited time to monitor abuse; an application for zero data
+  retention is on the launch checklist. The app says this plainly to users.
+- **Never asked for:** Medicare numbers, Social Security numbers or street addresses. Carol declines them if offered.
+- **Emailed transcripts** are sent through Cloudflare and are not kept by MediCarol or in any mailbox.
+- **No advertising, tracking or sale of information.** A bot check (Cloudflare Turnstile) protects the service
+  without tracking people across sites.
+- The server keeps only anonymous daily usage counts, for two weeks, to prevent abuse and control costs.
+
+Details: [docs/PRIVACY.md](docs/PRIVACY.md). Legal review of the privacy notice is on the launch checklist.
+
+## Cost, hosting and maintenance
+
+- **Hosting:** Cloudflare's serverless platform, with no servers to manage. It handles the web app, the database of
+  public Medicare data and email.
+- **AI:** OpenAI's models, paid per use. Daily spending caps, for the whole service and for each visitor, keep costs
+  predictable. When a cap is reached, Carol says so and gives SHIBA's phone number.
+- **Yearly upkeep:** each fall, when CMS publishes the next year's plans and figures, a single command refreshes the
+  data. It checks the new data before loading it and can undo a release. The yearly figures and must-cover statements
+  are re-checked against SHIBA's new Oregon guide.
+- **Operations:** a [runbook](docs/RUNBOOK.md) covers launch day and incidents, such as switching the AI or email
+  off in seconds, lowering spending caps, or rolling back a change.
+
+## Open source and governance
+
+- **License:** GNU Affero General Public License (AGPL). Anyone may use, study, change and share MediCarol. Anyone
+  who runs a changed version as a public service must also publish their changes. No single company can make it
+  proprietary.
+- **Readable by non-programmers:** Carol's counseling guidance, procedures and must-cover rules are plain documents
+  in the [`counseling/`](counseling/) folder, so counselors and advisers can review and change what she says
+  without reading code.
+- **Decisions are recorded,** with their reasons and the alternatives considered, in
+  [docs/DECISIONS.md](docs/DECISIONS.md).
+
+## Bringing MediCarol to another state
+
+Most of MediCarol's data comes from national CMS files, and the data pipeline selects the state with a single
+setting. The work to adapt it is mostly about people and rules, not software:
+
+- State-specific rules and programs (Medicaid, Medicare Savings Program limits, Medigap rules)
+- Referrals to that state's SHIBA program (each state has a State Health Insurance Assistance Program, or SHIP)
+- Review of the counseling guidance and test cases by local counselors
+
+## Roadmap
+
+1. **Now:** testing with Medicare counselors and people with Medicare. Volunteer adviser review of the answers and
+   test cases.
+2. **Before launch:** legal confirmations (including that free, impartial plan comparison needs no insurance
+   license in Oregon), OpenAI data-retention terms, accessibility and Spanish reviews, a custom web address, and
+   informing SHIBA. See the [launch checklist](docs/LAUNCH_CHECKLIST.md).
+3. **Launch** for Oregon, then yearly updates each fall.
+
+## Learn more
+
+| Document | For |
 |---|---|
-| `src/web/` | The app: chat, voice client, read-aloud, profile storage, summary |
-| `src/worker/` | API Worker: agent loop, tools, speech relay, voice broker, abuse/cost guards |
-| `src/shared/` | Types and speech text shared by both |
-| `counseling/` | Carol's persona and counseling procedures (Markdown, reviewable by advisers) |
-| `pipeline/` | Data admin CLI: discover, fetch, build, validate, release, roll back |
-| `facts/` | Official yearly figures with the exact quote that proves each one |
-| `evals/` | Synthetic beneficiary cases, runner, and adviser report |
-| `migrations/` | App tables in D1 (usage counters only) |
+| [Privacy design](docs/PRIVACY.md) | What data goes where, and the controls that enforce it |
+| [Launch checklist](docs/LAUNCH_CHECKLIST.md) | What is done and what remains before public launch |
+| [Decisions](docs/DECISIONS.md) | Why MediCarol works the way it does |
+| [Evaluation](evals/README.md) | How answers are tested, and the test cases |
+| [Data sources](docs/DATA_SOURCES.md) | Every source, how often it is refreshed, and its terms |
+| [Counseling guidance](counseling/) | What Carol is told to do, in plain language |
+| [Architecture](docs/ARCHITECTURE.md) | Technical design |
+| [Development](docs/DEVELOPMENT.md) | Setup, commands, data pipeline, deployment |
+| [Runbook](docs/RUNBOOK.md) | Launch day and incident response |
 
-## Development
-
-Requirements: Node 24+, [uv](https://docs.astral.sh/uv/), a Cloudflare account (`wrangler login`), and `.env` with
-`OPENAI_PRIVATE_DATA_API_KEY`, `TURNSTILE_SITE_KEY`, `TURNSTILE_SECRET` and `SERVICE_TOKEN` (never committed).
-Transcript email uses Cloudflare Email Service: the sender (`EMAIL_FROM`), reply-to address and `EMAIL_ENABLED` are in
-`wrangler.jsonc`; the sending domain is set up once with `npx wrangler email sending enable <domain>`.
-
-```sh
-npm install
-npm run secrets:preview         # preview Worker secrets + local .dev.vars
-npm run db:migrate:local
-npm run dev                     # http://localhost:5173
-npm run check                   # typecheck + unit tests
-npm run db:migrate:preview      # apply new D1 migrations before deploying
-npm run deploy:preview          # https://medicareguide-preview.coeurnix.workers.dev
-npm run smoke                   # browser smoke tests against the preview (includes ~1 min of voice)
-npm run evals                   # synthetic beneficiaries → evals/results/<run>/report.md
-```
-
-### Data
-
-```sh
-npm run data -- discover          # find the newest files for each source and plan year
-npm run data -- fetch             # download what changed
-npm run data -- build             # normalize into data/build/medicareguide.sqlite
-npm run data -- validate          # checks: coverage, drops vs last release, spot checks
-npm run data -- release --env preview --notes "December refresh"
-npm run data -- status --env preview
-npm run data -- rollback --env preview --release <id>
-```
-
-`npm run data -- update` runs discover → fetch → build → validate. Recommended schedule is in
-[docs/DATA_SOURCES.md](docs/DATA_SOURCES.md).
+Questions or interest in taking part in testing: please
+[open an issue](https://github.com/coeurnix/medicarol/issues).
 
 ## License
 
-Code: [GNU Affero General Public License v3.0 or later](LICENSE) (AGPL-3.0-or-later). If you run a modified
-version of MediCarol as a service, the AGPL requires you to offer your users its complete source code. The app
-links to its source from "Privacy and about MediCarol". Data sources keep their own terms (see docs/DATA_SOURCES.md). This product uses publicly available
-data from the U.S. National Library of Medicine (NLM), National Institutes of Health, Department of Health and
-Human Services; NLM is not responsible for the product and does not endorse or recommend this or any other product.
+Code: [GNU Affero General Public License v3.0 or later](LICENSE). Data sources keep their own terms (see
+[docs/DATA_SOURCES.md](docs/DATA_SOURCES.md)). This product uses publicly available data from the U.S. National
+Library of Medicine (NLM), National Institutes of Health, Department of Health and Human Services; NLM is not
+responsible for the product and does not endorse or recommend this or any other product.
