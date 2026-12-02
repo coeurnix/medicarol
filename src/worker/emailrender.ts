@@ -26,6 +26,7 @@ const WORDS = {
     help: 'Free help from a person', shiba: 'Oregon SHIBA (free Medicare counseling)', medicare: 'Medicare',
     free: 'MediCarol is free and independent. It doesn’t sell insurance, earn commissions, or show ads.',
     why: 'You received this email because someone asked MediCarol to send this conversation to this address. MediCarol doesn’t keep the address or the conversation.',
+    replies: 'If you reply, your message (and anything quoted in it) goes to the people who run MediCarol. For help with your Medicare choices, please call SHIBA instead.',
     open: 'Open MediCarol', on: 'Conversation from',
   },
   es: {
@@ -37,6 +38,7 @@ const WORDS = {
     help: 'Ayuda gratuita de una persona', shiba: 'SHIBA de Oregón (asesoría gratuita sobre Medicare)', medicare: 'Medicare',
     free: 'MediCarol es gratuito e independiente. No vende seguros, no cobra comisiones ni muestra anuncios.',
     why: 'Recibió este correo porque alguien le pidió a MediCarol que enviara esta conversación a esta dirección. MediCarol no guarda la dirección ni la conversación.',
+    replies: 'Si responde, su mensaje (y lo que cite) llega a las personas que administran MediCarol. Para ayuda con sus opciones de Medicare, llame a SHIBA.',
     open: 'Abrir MediCarol', on: 'Conversación del',
   },
 } as const;
@@ -156,7 +158,7 @@ function when(iso: string | undefined, lang: Lang, timeZone: string | undefined,
   try { return d.toLocaleString(lang === 'es' ? 'es-US' : 'en-US', { ...opts, timeZone }); } catch { return d.toLocaleString(lang === 'es' ? 'es-US' : 'en-US', { ...opts, timeZone: 'America/Los_Angeles' }); }
 }
 
-export function transcriptEmail(turns: EmailTurnIn[], opts: { lang: Lang; audience: Audience; timeZone?: string; appUrl: string }): TranscriptEmail {
+export function transcriptEmail(turns: EmailTurnIn[], opts: { lang: Lang; audience: Audience; timeZone?: string; appUrl: string; replies?: boolean }): TranscriptEmail {
   const w = WORDS[opts.lang];
   const date = when(turns[0]?.at, opts.lang, opts.timeZone, 'date') || when(new Date().toISOString(), opts.lang, opts.timeZone, 'date');
   const subject = `${opts.audience === 'counselor' ? w.subjectCounselor : w.subject} (${date})`;
@@ -210,6 +212,7 @@ ${blocks}
 <tr><td style="padding:16px 28px 24px">
   <p style="margin:0 0 6px;font-size:12px;line-height:1.5;color:${C.soft}">${w.free}</p>
   <p style="margin:0;font-size:12px;line-height:1.5;color:${C.soft}">${w.why}</p>
+  ${opts.replies ? `<p style="margin:6px 0 0;font-size:12px;line-height:1.5;color:${C.soft}">${w.replies}</p>` : ''}
 </td></tr>
 </table>
 </td></tr></table>
@@ -234,6 +237,7 @@ ${blocks}
     '',
     w.free,
     w.why,
+    ...(opts.replies ? [w.replies] : []),
   ].join('\n');
   return { subject, html, text };
 }

@@ -56,12 +56,10 @@ const secrets = {
   HASH_SALT: randomBytes(24).toString('base64url'),
   ...(dotenv.TURNSTILE_SECRET ? { TURNSTILE_SECRET: dotenv.TURNSTILE_SECRET } : {}),
   ...(dotenv.SERVICE_TOKEN ? { SERVICE_TOKEN: dotenv.SERVICE_TOKEN } : {}),
-  // Transcript email: the mailbox password (for Gmail, an app password). The sender is EMAIL_FROM in wrangler.jsonc.
-  ...(dotenv.SMTP_PASSWORD ? { SMTP_PASSWORD: dotenv.SMTP_PASSWORD.replace(/\s+/g, '') } : {}),
   ...(accessCode ? { PREVIEW_ACCESS_CODE: accessCode } : {}),
 };
 
-// --only NAME[,NAME]: set just these (for example `--only SMTP_PASSWORD`), keeping the others as they are.
+// --only NAME[,NAME]: set just these (for example `--only SERVICE_TOKEN`), keeping the others as they are.
 // (A full run makes a new HASH_SALT, which ends open visits and older email signatures.)
 const onlyArg = process.argv.indexOf('--only');
 if (onlyArg > 0) {

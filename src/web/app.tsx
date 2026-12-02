@@ -478,7 +478,7 @@ export function App() {
   const begin = () => { sessionStorage.setItem('mg.started', '1'); setStarted(true); };
 
   const returning = !counselor && loaded && !messages.length && !isEmpty(profile);
-  const greeting = counselor ? t.greetingCounselor : returning ? t.greetingBack.replace('{facts}', profileGist(profile, lang)) : t.greeting;
+  const greeting = counselor ? t.greetingCounselor : returning ? t.greetingBack.replace('{name}', profile.name ? `, ${profile.name}` : '').replace('{facts}', profileGist(profile, lang)) : t.greeting;
 
   const titles: Record<Layer, string> = {
     menu: t.menuTitle, info: counselor ? t.myInfoCounselor : t.infoTitle, privacy: t.privacy, 'clear-new': counselor ? t.clearClientTitle : t.clearNewTitle, 'clear-forget': t.clearForgetTitle,

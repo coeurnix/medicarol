@@ -52,11 +52,12 @@ by the project owner. `npm run secrets:production` and `npm run deploy:productio
       and service token), `npm run db:migrate:production` (0002 voice sessions, 0003 visits, 0004 emails), then `npm run smoke --
       --base <production URL>`.
 - [ ] WAF rate limiting rule for `/api/*` in addition to the Worker rate-limit bindings.
-- [ ] Transcript email: create a dedicated sending mailbox (or keep `thecoeurnix@gmail.com`), set `EMAIL_FROM` in
-      `wrangler.jsonc`, turn on 2-Step Verification and create an app password, put it in `.env` as `SMTP_PASSWORD`
-      and run `node scripts/secrets.mjs <env> --only SMTP_PASSWORD`. Apply migration 0004 (email counters). Send a test
-      to Gmail and Outlook addresses and check it isn't marked as spam. For volume beyond ~300/day or better
-      deliverability, move to a domain with SPF/DKIM (the SMTP settings are vars).
+- [x] Transcript email sending domain `medicarol.coeurnix.party` enabled for Cloudflare Email Sending, DNS records
+      created (2026-12-02). Email on for preview.
+- [ ] Turn off **Email preview** for `medicarol.coeurnix.party` in the dashboard (Compute → Email Service → Email
+      Sending → domain → Settings), so Cloudflare doesn't store message bodies. Then set `EMAIL_ENABLED` to `"true"`
+      for production and apply migration 0004 (email counters). Send tests to Gmail and Outlook addresses and check
+      they aren't marked as spam.
 - [ ] Adviser: review counselor mode (`counseling/counselor-mode.md`) with a SHIBA counselor.
 - [ ] Re-test the provider directories each plan year (`NETWORK_LIVE=1 npx vitest run test/networks-live.test.ts`);
       add organizations whose public directories become reachable (Centene/Wellcare, PacificSource, Regence, Kaiser,

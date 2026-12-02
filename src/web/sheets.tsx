@@ -168,13 +168,13 @@ const PRIVACY: Record<Lang, string> = {
 
 **What stays on this device.** "My information" is saved in this browser, encrypted, so you don't have to repeat yourself. The conversation is kept only until you close this tab. You can review, change, save, load, or erase it any time from the menu. On a shared computer, turn on "I am using a shared or public computer".
 
-**Please don't share** your Medicare number, Social Security number, full name, or street address. Carol doesn't need them.
+**Please don't share** your Medicare number, Social Security number, or street address. Carol doesn't need them. If you tell Carol your name, it's saved in "My information" on this device (you can remove it there) and sent with your questions like the rest of the conversation.
 
 **Checking a doctor's network.** When Carol checks whether a doctor is in a plan's network, MediCarol sends only the doctor's public provider number (NPI) and the plan's Medicare ID to that insurance company's public provider directory. Nothing about you is sent.
 
-**If you email the conversation.** MediCarol's server sends one email with the conversation to the address you enter, through MediCarol's email account (Gmail). Neither the address nor the conversation is kept by MediCarol, but the email passes through Google's mail service and the recipient's email provider. Only Carol's answers from this visit, and the questions they answered, can be emailed.
+**If you email the conversation.** MediCarol sends one email to the address you enter, through Cloudflare's email service. No copy is kept in a mailbox, and MediCarol doesn't keep the address or the conversation; Cloudflare keeps a delivery record (such as the address and whether it arrived) for a limited time. If you reply to the email, your reply goes to the people who run MediCarol. Only Carol's answers from this visit, and the questions they answered, can be emailed.
 
-**Counselors** helping someone else: "Client information" is never saved on the device, and "New client" clears it. Please use first names or no names.
+**Counselors** helping someone else: "Client information" is never saved on the device, and "New client" clears it. A first name is enough; leave out Medicare and Social Security numbers.
 
 **Where the information comes from.** Plan and drug information comes from public data published by CMS (the Medicare agency), Medicare.gov, Oregon SHIBA, the Oregon Health Authority, the National Library of Medicine (RxNorm), the national provider registry (NPPES), and the plans' own public provider directories. Each answer lists its sources. Always confirm important details with the plan or SHIBA before you decide.
 
@@ -187,13 +187,13 @@ MediCarol is open-source software under the GNU AGPL license: anyone can [read a
 
 **Qué se queda en este dispositivo.** "Mi información" se guarda cifrada en este navegador para que no tenga que repetirla. La conversación se guarda solo hasta que cierre esta pestaña. Puede revisarla, cambiarla, guardarla, cargarla o borrarla desde el menú. En una computadora compartida, active "Estoy usando una computadora compartida o pública".
 
-**Por favor, no comparta** su número de Medicare, su número de Seguro Social, su nombre completo ni su dirección. Carol no los necesita.
+**Por favor, no comparta** su número de Medicare, su número de Seguro Social ni su dirección. Carol no los necesita. Si le dice su nombre a Carol, se guarda en "Mi información" en este dispositivo (puede borrarlo ahí) y se envía con sus preguntas como el resto de la conversación.
 
 **Verificar la red de un médico.** Cuando Carol verifica si un médico está en la red de un plan, MediCarol envía solo el número público del proveedor (NPI) y la identificación de Medicare del plan al directorio público de proveedores de esa aseguradora. No se envía nada sobre usted.
 
-**Si envía la conversación por correo.** El servidor de MediCarol envía un correo con la conversación a la dirección que usted escriba, desde la cuenta de correo de MediCarol (Gmail). MediCarol no guarda la dirección ni la conversación, pero el correo pasa por el servicio de correo de Google y por el proveedor de correo del destinatario. Solo se pueden enviar las respuestas de Carol de esta visita y las preguntas que respondieron.
+**Si envía la conversación por correo.** MediCarol envía un correo a la dirección que usted escriba, a través del servicio de correo de Cloudflare. No queda una copia en ningún buzón, y MediCarol no guarda la dirección ni la conversación; Cloudflare guarda un registro de entrega (por ejemplo, la dirección y si llegó) por un tiempo limitado. Si responde al correo, su respuesta llega a las personas que administran MediCarol. Solo se pueden enviar las respuestas de Carol de esta visita y las preguntas que respondieron.
 
-**Consejeros** que ayudan a otra persona: la "Información del cliente" nunca se guarda en el dispositivo, y "Nuevo cliente" la borra. Use solo nombres de pila o ningún nombre.
+**Consejeros** que ayudan a otra persona: la "Información del cliente" nunca se guarda en el dispositivo, y "Nuevo cliente" la borra. Basta con el nombre de pila; no incluya números de Medicare ni de Seguro Social.
 
 **De dónde viene la información.** La información de planes y medicamentos viene de datos públicos de CMS (la agencia de Medicare), Medicare.gov, SHIBA de Oregón, la Autoridad de Salud de Oregón, la Biblioteca Nacional de Medicina (RxNorm), el registro nacional de proveedores (NPPES) y los directorios públicos de proveedores de los planes. Cada respuesta indica sus fuentes. Confirme siempre los detalles importantes con el plan o con SHIBA antes de decidir.
 

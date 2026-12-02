@@ -21,6 +21,7 @@ export interface Provider { name: string; npi?: string; specialty?: string; impo
 export interface Profile {
   v: 1;
   updatedAt?: string;
+  name?: string;                     // what they like to be called (first name or nickname), only if offered
   zip?: string;
   county?: string;
   countyFips?: string;
@@ -57,7 +58,7 @@ export interface ProfileUpdate {
   details?: Record<string, string | number | boolean | null>;
 }
 export const PROFILE_FIELDS = [
-  'zip', 'county', 'age', 'birthMonth', 'medicareStatus', 'partAStart', 'partBStart', 'currentCoverage', 'currentPlanKey',
+  'name', 'zip', 'county', 'age', 'birthMonth', 'medicareStatus', 'partAStart', 'partBStart', 'currentCoverage', 'currentPlanKey',
   'otherCoverage', 'helpPrograms', 'medications', 'pharmacies', 'providers', 'conditions', 'upcomingCare', 'priorities',
   'income', 'travel', 'notes',
 ] as const;

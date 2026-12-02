@@ -339,3 +339,22 @@ dropped "look the doctor up in the plan's provider directory" and rural Harney l
 restored, and a re-run (`20261202-085359`) passed 15/16. Still open for the adviser: the Spanish enrollment answers
 give the person's months without the general 7-month rule and don't offer SHIBA, and voice steps sometimes join two
 benefits in one sentence.
+
+### 32. Names are welcome; transcript email through Cloudflare, not a mailbox (2026-12-02)
+
+- **Names.** The owner judged that being able to give Carol a name makes MediCarol friendlier and easier to use, and
+  that the warning against sharing a name did more harm than good. The welcome page, privacy notice and counselor
+  greeting no longer ask people to withhold their name. Carol may ask once, optionally and after helping, what the
+  person likes to be called, uses it now and then, and saves it as `name` in the on-device profile; a returning
+  person is greeted by it. Counselors may use a client's first name (memory only). The privacy notice says the name is
+  saved on the device and sent with questions like the rest of the conversation (OpenAI receives it with each request,
+  as it does everything else the person types). Medicare and Social Security numbers and street addresses are still
+  declined and still rejected by the profile tool.
+- **Email through Cloudflare.** Sending from the owner's Gmail account would have kept every transcript in that
+  account's Sent folder, which the owner does not want: MediCarol should send the email and keep no record of it.
+  Email now goes through Cloudflare Email Service (`send_email` binding, Workers Paid) from
+  `carol@medicarol.coeurnix.party`, with replies to `thecoeurnix@gmail.com`. A subdomain keeps MediCarol's sending
+  reputation and settings separate from other projects on `coeurnix.party`. The SMTP client was removed. Cloudflare
+  still keeps delivery records, and message bodies for about seven days unless "Email preview" is turned off for the
+  domain, which is a launch requirement. Replies to the reply-to address can quote the transcript; the footer warns
+  that replies go to the people who run MediCarol.

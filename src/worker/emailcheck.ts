@@ -1,12 +1,16 @@
 // Shape and size checks for /api/email requests (kept apart from email.ts so tests can run them without the Worker).
 
 import type { Audience, SourceRef } from '../shared/types';
-import { validAddress } from './smtp';
 
 export interface CheckedTurn { q: string; a: string; at?: string; sources?: SourceRef[]; sig: string }
 export type EmailRequestCheck =
   | { ok: true; to: string; language: 'en' | 'es'; audience: Audience; timeZone?: string; turns: CheckedTurn[] }
   | { ok: false; code: 'email_invalid' | 'email_nothing' };
+
+/** Only plain addresses: no names, no line breaks, nothing that could add headers or recipients. */
+export function validAddress(s: string): boolean {
+  return s.length <= 254 && /^[^\s@<>(),;:"\\[\]]+@[^\s@<>(),;:"\\[\]]+\.[A-Za-z]{2,}$/.test(s);
+}
 
 const MAX_TURNS = 80;
 const MAX_TOTAL = 600_000;

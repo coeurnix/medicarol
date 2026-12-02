@@ -70,7 +70,7 @@ export const TOOL_DEFINITIONS = [
   fn('screen_assistance', 'Rough screen for Oregon Medicare Savings Programs (QMB, SMB/SLMB, QI/SMF) and Extra Help, using official limits. Only use with information the person chose to share.',
     obj({ monthly_income: nnum('Monthly income before taxes'), household_size: nint('1 or 2 (married couple)'), resources: nnum('Savings and resources, if shared'),
       has_medicaid_or_ohp: { type: ['boolean', 'null'] }, has_ssi: { type: ['boolean', 'null'] } })),
-  fn('note_profile_facts', 'Save facts the person told you or confirmed, so they never have to repeat them. The person sees and can undo each one. Never save guesses, other people\'s names, Medicare/Social Security numbers, or street addresses.',
+  fn('note_profile_facts', 'Save facts the person told you or confirmed, so they never have to repeat them. The person sees and can undo each one. Never save guesses, other people\'s names (doctors and pharmacies are fine), Medicare/Social Security numbers, or street addresses. name = what the person likes to be called (first name or nickname), only if they offered it.',
     obj({ updates: strArr('Profile changes', obj({
       field: { type: 'string', enum: [...PROFILE_FIELDS], description: 'Profile field' },
       op: { type: 'string', enum: ['set', 'add', 'remove'] },

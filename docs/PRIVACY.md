@@ -17,16 +17,21 @@ notice shown in the app is in `src/web/sheets.tsx` (`PRIVACY`).
 | Usage counters | D1 `usage_daily`: day, salted daily-rotating client hash, token/second/char counts | 14 days (daily cron) |
 | Counselor mode | The client's facts are kept in memory only (like shared-computer mode); "New client" clears them | Until the page closes or "New client" |
 | Network check | Worker → the plan organization's public provider directory: the clinician's NPI (public) and the plan's CMS id. Nothing about the person | Responses cached by Cloudflare for up to 24 hours |
-| Transcript email (only when the person asks) | Worker → the sending mailbox's SMTP server (Gmail) → the recipient's mail provider: the address they enter, their signed questions and Carol's answers | Not stored or logged by MediCarol. Kept by Google (sent mail of the sending account) and by the recipient's provider |
+| Transcript email (only when the person asks) | Worker → Cloudflare Email Service → the recipient's mail provider: the address they enter, their signed questions and Carol's answers | Not stored or logged by MediCarol; no mailbox keeps a sent copy. Cloudflare keeps delivery records (recipient, status) in the account's Activity log; message bodies only if "Email preview" is on (must be off). Replies go to `EMAIL_REPLY_TO` |
 | Logs | Workers observability: route, status, timings, token counts, tool names; for errors only the error kind, HTTP status and provider error code (`src/worker/log.ts`) | Cloudflare log retention. **Never** request/response bodies or error message text |
 
 ## Minimization controls
 
-- Email: the sending Gmail account keeps a "Sent" copy of every transcript. Use a dedicated account for MediCarol,
-  and consider a Gmail filter or periodic deletion of sent mail. The visible notice says the email passes through
-  Google. The address and content never appear in logs (only the number of exchanges, timing and language).
+- Email: sent by Cloudflare Email Service, not from a mailbox, so no "Sent" copy exists. Turn off "Email preview"
+  for `medicarol.coeurnix.party` (Email Sending → domain → Settings); otherwise Cloudflare stores message bodies for
+  about seven days. Replies to a transcript go to `EMAIL_REPLY_TO` and may quote it; the email's footer says so.
+  The address and content never appear in MediCarol's logs (only the number of exchanges, timing and language).
+- Names: people may tell Carol what to call them (DECISIONS #32). The name is saved only in the encrypted on-device
+  profile (memory-only in counselor and shared-computer modes), sent with requests like other profile facts, and
+  removable in "My information". Carol still declines Medicare and Social Security numbers and street addresses.
 
-- Carol is instructed never to ask for names, Medicare or Social Security numbers, member IDs, or street addresses.
+- Carol is instructed never to ask for Medicare or Social Security numbers, member IDs, or street addresses. She may ask,
+  once and optionally, what the person likes to be called.
 - The Worker rejects profile updates whose values look like an SSN or Medicare Beneficiary Identifier
   (`src/worker/tools/index.ts`), so they can't be saved even if a person types one.
 - Photos are re-encoded in the browser (EXIF/GPS removed, max 1600 px); Carol is told not to repeat ID numbers it sees.

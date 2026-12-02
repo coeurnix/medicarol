@@ -37,8 +37,8 @@ Browser (Preact PWA)                 Cloudflare Worker                         O
   (SHIBA volunteer, social worker) about a client, without keeping anything about the client.
 - **Networks from the plans themselves.** For UnitedHealthcare, Humana and Devoted plans, Carol checks the plan's
   public provider directory (CMS-required FHIR API) for whether a doctor is listed.
-- **Email a copy.** People can email themselves the whole conversation with its sources (sent from a configurable
-  mailbox over SMTP; off until a mailbox password is set).
+- **Email a copy.** People can email themselves the whole conversation with its sources, sent through Cloudflare
+  Email Service (no mailbox keeps a copy).
 
 More: [docs/ARCHITECTURE.md](docs/ARCHITECTURE.md) · [docs/PRIVACY.md](docs/PRIVACY.md) ·
 [docs/DATA_SOURCES.md](docs/DATA_SOURCES.md) · [docs/DECISIONS.md](docs/DECISIONS.md) ·
@@ -61,8 +61,8 @@ More: [docs/ARCHITECTURE.md](docs/ARCHITECTURE.md) · [docs/PRIVACY.md](docs/PRI
 
 Requirements: Node 24+, [uv](https://docs.astral.sh/uv/), a Cloudflare account (`wrangler login`), and `.env` with
 `OPENAI_PRIVATE_DATA_API_KEY`, `TURNSTILE_SITE_KEY`, `TURNSTILE_SECRET` and `SERVICE_TOKEN` (never committed).
-Optional: `SMTP_PASSWORD` (for Gmail, an app password of the `EMAIL_FROM` account in `wrangler.jsonc`) turns on
-transcript email; set it alone with `node scripts/secrets.mjs preview --only SMTP_PASSWORD`.
+Transcript email uses Cloudflare Email Service: the sender (`EMAIL_FROM`), reply-to address and `EMAIL_ENABLED` are in
+`wrangler.jsonc`; the sending domain is set up once with `npx wrangler email sending enable <domain>`.
 
 ```sh
 npm install

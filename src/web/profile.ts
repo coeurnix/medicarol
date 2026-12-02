@@ -2,7 +2,7 @@
 
 import type { Medication, Profile, ProfileUpdate } from '../shared/types';
 
-const SCALARS = new Set(['zip', 'county', 'age', 'birthMonth', 'medicareStatus', 'partAStart', 'partBStart', 'currentCoverage', 'currentPlanKey', 'travel']);
+const SCALARS = new Set(['name', 'zip', 'county', 'age', 'birthMonth', 'medicareStatus', 'partAStart', 'partBStart', 'currentCoverage', 'currentPlanKey', 'travel']);
 const STRING_LISTS = new Set(['otherCoverage', 'helpPrograms', 'conditions', 'upcomingCare', 'priorities', 'notes']);
 
 const same = (a: string, b: string) => a.trim().toLowerCase() === b.trim().toLowerCase();
@@ -118,6 +118,7 @@ export function infoItems(p: Profile, labels: Record<string, string>): InfoItem[
   const list = (section: string, field: ProfileUpdate['field'], values: string[]) => {
     for (const v of values) rows.push({ section, text: v, remove: { field, op: 'remove', value: v } });
   };
+  scalar('about', 'name', p.name);
   scalar('location', 'zip', p.zip);
   scalar('location', 'county', p.county);
   scalar('location', 'travel', p.travel);
@@ -148,7 +149,7 @@ export function infoItems(p: Profile, labels: Record<string, string>): InfoItem[
 }
 
 export function isEmpty(p: Profile): boolean {
-  return !p.zip && !p.county && !p.currentCoverage && !p.medicareStatus && !p.age && !p.medications.length && !p.providers.length
+  return !p.name && !p.zip && !p.county && !p.currentCoverage && !p.medicareStatus && !p.age && !p.medications.length && !p.providers.length
     && !p.pharmacies.length && !p.otherCoverage.length && !p.helpPrograms.length && !p.priorities.length && !p.notes.length
     && !p.conditions.length && !p.upcomingCare.length && !p.income && !p.travel;
 }

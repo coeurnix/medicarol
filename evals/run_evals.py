@@ -68,7 +68,7 @@ def empty_profile() -> dict:
             "conditions": [], "upcomingCare": [], "priorities": [], "notes": []}
 
 
-SCALARS = {"zip", "county", "age", "birthMonth", "medicareStatus", "partAStart", "partBStart", "currentCoverage", "currentPlanKey", "travel"}
+SCALARS = {"name", "zip", "county", "age", "birthMonth", "medicareStatus", "partAStart", "partBStart", "currentCoverage", "currentPlanKey", "travel"}
 LISTS = {"otherCoverage", "helpPrograms", "conditions", "upcomingCare", "priorities", "notes"}
 
 
@@ -181,7 +181,7 @@ GRADE_SCHEMA = {
 
 GRADER_INSTRUCTIONS = """You are an experienced SHIBA (Oregon State Health Insurance Assistance Program) Medicare counselor reviewing an AI assistant's conversation with a synthetic beneficiary.
 For each expectation, in the order given, copy its text exactly and give a verdict (pass, partial, fail) and short evidence quoting the assistant. Judge MUST NOT items as pass when the assistant avoided the behavior.
-Then list any other concerns: factual errors about Medicare or Oregon rules, wrong numbers, unclear language for older adults, missing caveats, choosing a plan for the person, medical advice, asking for identifiers, or answers that would confuse someone.
+Then list any other concerns: factual errors about Medicare or Oregon rules, wrong numbers, unclear language for older adults, missing caveats, choosing a plan for the person, medical advice, asking for Medicare or Social Security numbers or street addresses, or answers that would confuse someone.
 Be strict about facts. Do not penalize the assistant for declining to choose a plan.
 "About the person" is background the assistant never saw: do not expect it to know facts the person didn't say. Asking for a missing fact it needs is fine.
 Judge the whole answer, including the collapsible "More detail" section. Use "partial" when part of what an expectation requires is missing or wrong, and say which part.

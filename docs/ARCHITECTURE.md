@@ -27,7 +27,7 @@ MediCarol is one Cloudflare Worker that serves a small web app and a JSON/SSE AP
 2. **Same words on screen and out loud.** The spoken text is produced deterministically from the written answer (`src/shared/speech.ts`), not written separately by a model. In voice mode it is sent to GPT-Live with "read exactly" instructions. In typed mode it goes to `gpt-realtime-2.1-mini`, which reads it verbatim. Both models report transcripts of what they said. The app compares the numbers in each transcript with the written answer and records any mismatch.
 3. **Deterministic code where precision matters.** Plan filtering, drug coverage checks, cost estimates, eligibility screening, ZIP→county lookups and key Medicare figures all come from SQL and TypeScript functions over D1. The model chooses which tools to call and explains the results. It is told not to state current figures from memory.
 4. **Evidence with provenance.** Every knowledge chunk and data row carries a source id. Each source records its publisher, URL, plan year, publication date, retrieval date and content hash. Tool results include source ids, Carol cites them as `[S12]`, and the UI shows them as small, tappable "Sources" links.
-5. **No web search at counseling time.** All knowledge is collected by the offline data pipeline (`pipeline/`) and loaded into D1. Besides OpenAI, the Worker contacts only (a) the public FHIR provider directories of a few Medicare Advantage organizations, with a clinician's NPI and a plan's CMS id (`check_provider_network`, below), and (b) its own mailbox's SMTP server when someone emails themselves the conversation.
+5. **No web search at counseling time.** All knowledge is collected by the offline data pipeline (`pipeline/`) and loaded into D1. Besides OpenAI, the Worker contacts only (a) the public FHIR provider directories of a few Medicare Advantage organizations, with a clinician's NPI and a plan's CMS id (`check_provider_network`, below), and (b) Cloudflare Email Service when someone emails themselves the conversation.
 
 ## Components
 
@@ -107,7 +107,7 @@ The final answer is Markdown with a short "main answer" first. Optional detail s
 - Daily budgets in D1, per visit and for the whole service: Sol tokens (uncached input + 4 × output), speech characters and voice seconds. When a limit is reached, Carol says so plainly and gives the SHIBA phone number.
 - **Voice accounting is server-side** (`src/worker/monitor.ts`): a Durable Object per session attaches to OpenAI's sideband connection and charges the billed seconds it reports, closes the session at 20 minutes or when the budget runs out, and falls back to wall-clock charging if it can't stay attached. At most two open voice sessions per visit (`voice_sessions` in D1).
 - **Read-aloud signatures** (`src/worker/speechsig.ts`): `/api/chat` signs each spoken unit of its answer; `/api/speech` speaks only signed text.
-- **Email** (`src/worker/email.ts`): `/api/chat` also signs each exchange (the question as sent, the whole answer and its sources, valid 7 days). `/api/email` sends only verified exchanges, so the mailbox can't be used to send other text or links. Per visit: 3 requests a minute and 5 emails a day; 300 a day in total (Gmail allows about 500). Counted before sending.
+- **Email** (`src/worker/email.ts`): `/api/chat` also signs each exchange (the question as sent, the whole answer and its sources, valid 7 days). `/api/email` sends only verified exchanges, so the mailbox can't be used to send other text or links. Per visit: 3 requests a minute and 5 emails a day; 300 a day in total. Counted before sending.
 - Request size limits: 4,000 characters of text, at most 40 turns of history, and photos of 1.5 MB after downscaling in the browser.
 - Voice sessions use `idle_timeout_s` (60 s without speech ends the session; the browser warns at 40 s), end as soon as the page is hidden, and are capped at 20 minutes by both the browser and the monitor.
 
@@ -121,11 +121,13 @@ set `- audience: counselor`.
 
 ## Transcript email
 
-`src/worker/smtp.ts` speaks SMTP over a Workers TCP socket (implicit TLS on 465 or STARTTLS on 587, AUTH PLAIN),
-so mail can come from an ordinary mailbox without an email service. `src/worker/emailrender.ts` builds the HTML
-(table layout, inline styles, escaped text rebuilt from Carol's Markdown subset, only https/tel/mailto links) and
-plain-text parts. The sender is `EMAIL_FROM` in `wrangler.jsonc`; the password is the `SMTP_PASSWORD` secret. Email
-is offered only when both are set (`/api/config` → `email`).
+Sent through Cloudflare Email Service with the Worker's `send_email` binding (`EMAIL`, restricted to the sender
+address). `src/worker/emailrender.ts` builds the HTML (table layout, inline styles, escaped text rebuilt from Carol's
+Markdown subset, only https/tel/mailto links) and plain-text parts. Sender: `EMAIL_FROM`
+(`carol@medicarol.coeurnix.party`, a subdomain onboarded with `wrangler email sending enable`, which created its
+DKIM, SPF and DMARC records); replies go to `EMAIL_REPLY_TO`. No mailbox sends it, so there is no "Sent" copy.
+Email is offered only when `EMAIL_ENABLED` is `"true"` and the binding and sender are configured (`/api/config` →
+`email`). In local development the binding is simulated: messages are logged, not sent.
 
 ## Provider network check
 

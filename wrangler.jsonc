@@ -26,12 +26,13 @@
     "DAILY_CLIENT_TOKEN_BUDGET": "400000",
     "DAILY_GLOBAL_VOICE_MINUTES": "300",
     "DAILY_CLIENT_VOICE_MINUTES": "60",
-        // Transcript email: sent from this address (change it here). Needs the SMTP_PASSWORD secret (npm run secrets:<env>).
-        "EMAIL_FROM": "thecoeurnix@gmail.com",
+        // Transcript email through Cloudflare Email Service (send_email binding below). EMAIL_FROM must be on a domain
+        // onboarded to Email Sending (wrangler email sending enable <domain>), with "Email preview" turned off in the
+        // dashboard. Replies go to EMAIL_REPLY_TO. Change them here.
+        "EMAIL_ENABLED": "false",
+        "EMAIL_FROM": "carol@medicarol.coeurnix.party",
         "EMAIL_FROM_NAME": "MediCarol",
-        "SMTP_HOST": "smtp.gmail.com",
-        "SMTP_PORT": "465",
-        "SMTP_SECURITY": "tls",
+        "EMAIL_REPLY_TO": "thecoeurnix@gmail.com",
         "DAILY_GLOBAL_EMAILS": "300",
         "DAILY_CLIENT_EMAILS": "5"
   },
@@ -46,6 +47,8 @@
     { "name": "VOICE_LIMITER", "namespace_id": "4103", "simple": { "limit": 4, "period": 60 } },
     { "name": "EMAIL_LIMITER", "namespace_id": "4104", "simple": { "limit": 3, "period": 60 } }
   ],
+  // Sends only from MediCarol's address (to any recipient).
+  "send_email": [{ "name": "EMAIL", "allowed_sender_addresses": ["carol@medicarol.coeurnix.party"] }],
   "env": {
     "preview": {
       "name": "medicareguide-preview",
@@ -64,12 +67,13 @@
         "DAILY_CLIENT_TOKEN_BUDGET": "30000000",
         "DAILY_GLOBAL_VOICE_MINUTES": "900",
         "DAILY_CLIENT_VOICE_MINUTES": "300",
-        // Transcript email: sent from this address (change it here). Needs the SMTP_PASSWORD secret (npm run secrets:<env>).
-        "EMAIL_FROM": "thecoeurnix@gmail.com",
+        // Transcript email through Cloudflare Email Service (send_email binding below). EMAIL_FROM must be on a domain
+        // onboarded to Email Sending (wrangler email sending enable <domain>), with "Email preview" turned off in the
+        // dashboard. Replies go to EMAIL_REPLY_TO. Change them here.
+        "EMAIL_ENABLED": "true",
+        "EMAIL_FROM": "carol@medicarol.coeurnix.party",
         "EMAIL_FROM_NAME": "MediCarol",
-        "SMTP_HOST": "smtp.gmail.com",
-        "SMTP_PORT": "465",
-        "SMTP_SECURITY": "tls",
+        "EMAIL_REPLY_TO": "thecoeurnix@gmail.com",
         "DAILY_GLOBAL_EMAILS": "300",
         "DAILY_CLIENT_EMAILS": "5"
       },
@@ -82,7 +86,8 @@
         { "name": "SPEECH_LIMITER", "namespace_id": "4202", "simple": { "limit": 60, "period": 60 } },
         { "name": "VOICE_LIMITER", "namespace_id": "4203", "simple": { "limit": 6, "period": 60 } },
         { "name": "EMAIL_LIMITER", "namespace_id": "4204", "simple": { "limit": 3, "period": 60 } }
-      ]
+      ],
+      "send_email": [{ "name": "EMAIL", "allowed_sender_addresses": ["carol@medicarol.coeurnix.party"] }]
     }
   }
 }

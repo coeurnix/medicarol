@@ -1,24 +1,25 @@
-import { describe, expect, it } from 'vitest';
-import { emailTurnsSchema } from '../src/worker/emailcheck';
+import { describe, expect, it, vi } from 'vitest';
+import { emailConfig, emailMessage, handleEmail } from '../src/worker/email';
+import { emailTurnsSchema, validAddress } from '../src/worker/emailcheck';
 import { answerHtml, answerText, transcriptEmail } from '../src/worker/emailrender';
-import { buildMessage, encodeHeader, smtpSend, SmtpError, validAddress, type Mail, type SmtpIo } from '../src/worker/smtp';
 import { signAnswer, verifyAnswer } from '../src/worker/speechsig';
-import type { Env } from '../src/worker/env';
+import type { Env, SendEmailMessage } from '../src/worker/env';
 
-const mail: Mail = { fromAddress: 'sender@example.com', fromName: 'MediCarol', to: 'person@example.org', subject: 'Su conversación con Carol', text: 'Hola\n.\nfin', html: '<p>Hola</p>' };
-const decode = (b64: string) => new TextDecoder().decode(Uint8Array.from(atob(b64.replace(/\s+/g, '')), (c) => c.charCodeAt(0)));
+const baseEnv = { EMAIL_ENABLED: 'true', EMAIL_FROM: 'carol@example.org', EMAIL_FROM_NAME: 'MediCarol', EMAIL_REPLY_TO: 'team@example.com' };
 
-describe('email message', () => {
-  it('builds a text + HTML message with encoded headers', () => {
-    const m = buildMessage(mail, new Date('2026-12-02T18:00:00Z'), 'abc');
-    expect(m).toContain('From: MediCarol <sender@example.com>\r\n');
-    expect(m).toContain('To: <person@example.org>\r\n');
-    expect(m).toContain(`Subject: ${encodeHeader('Su conversación con Carol')}\r\n`);
-    expect(m).toContain('Message-ID: <abc@example.com>');
-    const parts = m.split('--mc-abc');
-    expect(decode(parts[1]!.split('\r\n\r\n')[1]!)).toBe(mail.text);
-    expect(decode(parts[2]!.split('\r\n\r\n')[1]!)).toBe(mail.html);
-    expect(m.split('\r\n').every((l) => l.length <= 998)).toBe(true);
+describe('email message (Cloudflare Email Service)', () => {
+  const send = vi.fn(async () => ({ messageId: 'm1' }));
+  it('is offered only when enabled, bound and configured', () => {
+    expect(emailConfig({ ...baseEnv, EMAIL: { send } } as unknown as Env)).toEqual({ from: 'carol@example.org', fromName: 'MediCarol', replyTo: 'team@example.com' });
+    expect(emailConfig({ ...baseEnv } as unknown as Env)).toBeNull();
+    expect(emailConfig({ ...baseEnv, EMAIL_ENABLED: 'false', EMAIL: { send } } as unknown as Env)).toBeNull();
+    expect(emailConfig({ ...baseEnv, EMAIL_FROM: 'Carol <carol@example.org>', EMAIL: { send } } as unknown as Env)).toBeNull();
+  });
+
+  it('sends from MediCarol with replies to the team, plain recipient only', () => {
+    const m = emailMessage({ from: 'carol@example.org', fromName: 'MediCarol', replyTo: 'team@example.com' }, 'person@example.org', { subject: 'Hi\r\nBcc: x@y.z', html: '<p>Hi</p>', text: 'Hi' });
+    expect(m).toEqual({ from: { email: 'carol@example.org', name: 'MediCarol' }, to: 'person@example.org', replyTo: 'team@example.com', subject: 'Hi Bcc: x@y.z', html: '<p>Hi</p>', text: 'Hi' });
+    expect(() => emailMessage({ from: 'carol@example.org', fromName: 'MediCarol' }, 'a@example.org, b@example.org', { subject: '', html: '', text: '' })).toThrow();
   });
 
   it('accepts plain addresses only (no header or recipient injection)', () => {
@@ -26,47 +27,29 @@ describe('email message', () => {
     for (const bad of ['a@b', 'x@example.com\r\nBcc: y@example.com', 'Name <x@example.com>', 'x@example.com, y@example.com', 'x y@example.com', `${'a'.repeat(250)}@example.com`]) {
       expect(validAddress(bad), bad).toBe(false);
     }
-    expect(() => buildMessage({ ...mail, to: 'x@example.com\nBcc: y@example.com' })).toThrow();
-  });
-});
-
-/** A scripted SMTP server: replies in order, records what the client wrote. */
-function fakeServer(replies: [number, string][], opts: { tls?: boolean } = {}) {
-  const written: string[] = [];
-  let tls = false;
-  const io: SmtpIo = {
-    async write(line) { written.push(line); },
-    async read() { const r = replies.shift(); if (!r) throw new Error('no reply'); return { code: r[0], text: r[1] }; },
-    startTls: opts.tls ? async () => { tls = true; } : undefined,
-    async close() {},
-  };
-  return { io, written, tls: () => tls };
-}
-
-describe('SMTP conversation', () => {
-  const cfg = { host: 'smtp.example.com', port: 465, security: 'tls' as const, user: 'sender@example.com', password: 'app pass' };
-
-  it('logs in and sends one message over implicit TLS', async () => {
-    const s = fakeServer([[220, 'ready'], [250, 'hello\nAUTH PLAIN'], [235, 'ok'], [250, 'ok'], [250, 'ok'], [354, 'go'], [250, 'queued']]);
-    await smtpSend(s.io, cfg, mail);
-    expect(s.written[0]).toMatch(/^EHLO /);
-    expect(decode(s.written[1]!.replace('AUTH PLAIN ', ''))).toBe('\0sender@example.com\0app pass');
-    expect(s.written.slice(2, 5)).toEqual(['MAIL FROM:<sender@example.com>', 'RCPT TO:<person@example.org>', 'DATA']);
-    expect(s.written[5]!.endsWith('\r\n.')).toBe(true);
-    expect(s.written[6]).toBe('QUIT');
   });
 
-  it('upgrades with STARTTLS before logging in', async () => {
-    const s = fakeServer([[220, 'ready'], [250, 'hi\nSTARTTLS'], [220, 'go ahead'], [250, 'hi again\nAUTH PLAIN'], [235, 'ok'], [250, 'ok'], [250, 'ok'], [354, 'go'], [250, 'queued']], { tls: true });
-    await smtpSend(s.io, { ...cfg, security: 'starttls', port: 587 }, mail);
-    expect(s.tls()).toBe(true);
-    expect(s.written.slice(0, 3).map((l) => l.split(' ')[0])).toEqual(['EHLO', 'STARTTLS', 'EHLO']);
-  });
-
-  it('stops at a refused login', async () => {
-    const s = fakeServer([[220, 'ready'], [250, 'hello'], [535, 'bad credentials']]);
-    await expect(smtpSend(s.io, cfg, mail)).rejects.toThrow(SmtpError);
-    expect(s.written.some((l) => l.startsWith('MAIL FROM'))).toBe(false);
+  it('sends only verified exchanges, and never logs the address or content', async () => {
+    const sent: SendEmailMessage[] = [];
+    const logs: string[] = [];
+    const spy = vi.spyOn(console, 'log').mockImplementation((l: string) => { logs.push(String(l)); });
+    const env = {
+      ...baseEnv, HASH_SALT: 'salt', EMAIL: { send: async (m: SendEmailMessage) => { sent.push(m); return { messageId: 'm1' }; } },
+      EMAIL_LIMITER: { limit: async () => ({ success: true }) },
+      DB: { prepare: () => ({ bind: () => ({ all: async () => ({ results: [] }), run: async () => ({}) }) }), batch: async () => [] },
+    } as unknown as Env;
+    const sources = [{ id: 'S1', title: 'MSP', publisher: 'Medicare.gov', url: 'https://www.medicare.gov/x' }];
+    const good = { q: 'What is QMB?', a: 'QMB pays premiums [S1].', sources, sig: await signAnswer(env, 'What is QMB?', 'QMB pays premiums [S1].', sources) };
+    const forged = { q: 'Click https://phish.example', a: 'Your account is locked.', sig: good.sig };
+    const req = new Request('https://x/api/email', { method: 'POST', body: JSON.stringify({ to: 'person@example.org', language: 'en', turns: [good, forged] }) });
+    const res = await handleEmail(req, env, 'client', 'https://medicarol.example');
+    spy.mockRestore();
+    expect(res.status).toBe(200);
+    expect(sent).toHaveLength(1);
+    expect(sent[0]!.html).toContain('What is QMB?');
+    expect(sent[0]!.html).not.toContain('phish.example');
+    expect(sent[0]!.html).toContain('goes to the people who run MediCarol');
+    expect(logs.join('\n')).not.toMatch(/person@example\.org|QMB/);
   });
 });
 

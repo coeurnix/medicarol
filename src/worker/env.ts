@@ -36,17 +36,24 @@ export interface Env {
   DAILY_GLOBAL_VOICE_MINUTES: string;
   DAILY_CLIENT_VOICE_MINUTES: string;
 
-  /** Transcript email (see email.ts, smtp.ts). Email is offered only when EMAIL_FROM and the SMTP_PASSWORD secret are set. */
+  /** Transcript email through Cloudflare Email Service (see email.ts). Offered only when EMAIL_ENABLED is "true", the
+   *  binding exists and EMAIL_FROM is an address on a domain onboarded to Email Sending. */
+  EMAIL?: { send(message: SendEmailMessage): Promise<{ messageId: string }> };
+  EMAIL_ENABLED?: string;
   EMAIL_FROM?: string;
   EMAIL_FROM_NAME?: string;
-  SMTP_HOST?: string;
-  SMTP_PORT?: string;
-  /** tls (implicit TLS, port 465; default) | starttls (port 587) | none (local testing only). */
-  SMTP_SECURITY?: string;
-  /** Login name; defaults to EMAIL_FROM. */
-  SMTP_USER?: string;
-  /** Secret. For Gmail, an app password (Google Account > Security > App passwords). */
-  SMTP_PASSWORD?: string;
+  /** Where replies go (people may reply with questions). */
+  EMAIL_REPLY_TO?: string;
   DAILY_GLOBAL_EMAILS?: string;
   DAILY_CLIENT_EMAILS?: string;
+}
+
+/** The structured message the `send_email` binding accepts (Cloudflare Email Service Workers API). */
+export interface SendEmailMessage {
+  from: string | { email: string; name: string };
+  to: string | string[];
+  replyTo?: string | { email: string; name: string };
+  subject: string;
+  html?: string;
+  text?: string;
 }
