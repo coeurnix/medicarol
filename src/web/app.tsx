@@ -19,6 +19,7 @@ import {
   type Settings, type StoredMessage,
 } from './store';
 import { VoiceSession, type VoiceState } from './voice';
+import { GeminiVoiceSession } from './gemini';
 
 /** Menu screens: sheets stack over the chat; pages (summary, transcript) replace it. Back pops one level. */
 type Layer = 'menu' | 'info' | 'privacy' | 'clear-new' | 'clear-forget' | 'summary' | 'transcript' | 'sound' | 'email';
@@ -89,7 +90,8 @@ export function App() {
   const messagesRef = useRef(messages);
   const summaryRef = useRef(loadSummary());   // older messages folded into a summary (sent instead of them)
   messagesRef.current = messages;
-  const voiceRef = useRef<VoiceSession | null>(null);
+  const voiceRef = useRef<VoiceSession | GeminiVoiceSession | null>(null);
+  const [voiceKind, setVoiceKind] = useState<'openai' | 'gemini'>('openai');
   const inputRef = useRef<HTMLTextAreaElement>(null);
   const endRef = useRef<HTMLDivElement>(null);
   const fileRef = useRef<HTMLInputElement>(null);
@@ -316,6 +318,13 @@ export function App() {
   };
 
   // ---------------------------------------------------------------- voice
+  // Which voice conversation: the server's choice, or ?voice=gemini|openai where the server allows switching (preview).
+  const voiceBackend = (): 'openai' | 'gemini' => {
+    const asked = new URLSearchParams(location.search).get('voice');
+    if (config?.voice?.switchable && (asked === 'gemini' || asked === 'openai')) return asked;
+    return config?.voice?.backend ?? 'openai';
+  };
+
   const startVoice = () => {
     unlockAudio();
     speech.stop();
@@ -323,6 +332,9 @@ export function App() {
     setUserCaption(''); liveRef.current = null;
     setVoiceFrom(messagesRef.current.length);
     setMuted(false);
+    const kind = voiceBackend();
+    setVoiceKind(kind);
+    if (kind === 'gemini') { startGemini(); return; }
     const v = new VoiceSession(lang, {
       onState: (s) => { setVoiceState(s === 'ended' ? null : s); if (s === 'ended') voiceRef.current = null; },
       onCaption: (who, text, info) => (who === 'user' ? setUserCaption(text) : onCarolSaid(text, info)),
@@ -337,6 +349,74 @@ export function App() {
     voiceRef.current = v;
     void v.start();
   };
+  // Gemini voice: Carol talks with the person herself. Each exchange becomes the person's message and Carol's, shown
+  // as she speaks; when she finishes, her message gets its sources and signature (for email), and the completeness
+  // check may add written detail.
+  const exchanges = useRef(new Map<number, { user?: string; carol?: string; noted?: NonNullable<StoredMessage['noted']> }>());
+  const startGemini = () => {
+    exchanges.current = new Map();
+    const entry = (n: number) => { let e = exchanges.current.get(n); if (!e) { e = {}; exchanges.current.set(n, e); } return e; };
+    const v = new GeminiVoiceSession(lang, {
+      onState: (s) => { setVoiceState(s === 'ended' ? null : s); if (s === 'ended') voiceRef.current = null; },
+      onCaption: (who, text, info) => {
+        if (who === 'user') { setUserCaption(text); return; }
+        if (!info || !text.trim()) return;
+        const e = entry(info.utterance);
+        if (e.carol) { const id = e.carol; patchMessage(id, (m) => (m.live ? { ...m, text } : m)); return; }
+        const id = uid();
+        e.carol = id;
+        setMessages((ms) => [...ms, { id, role: 'assistant', text, live: true, at: now(), noted: e.noted }]);
+      },
+      onUserTurn: (n, text) => {
+        const e = entry(n);
+        if (e.user) { const id = e.user; patchMessage(id, (m) => ({ ...m, text })); return; }
+        if (!text.trim()) return;
+        const id = uid();
+        e.user = id;
+        setUserCaption('');
+        setMessages((ms) => [...ms, { id, role: 'user', text, at: now() }]);
+      },
+      onTurn: (n, turn) => {
+        const e = entry(n);
+        if (!turn.text.trim()) return;
+        // Signed answers become ordinary messages (sources, email); the greeting and cut-off replies stay as said.
+        const final = { text: turn.text, sources: turn.sources.length ? turn.sources : undefined, sig: turn.sig, q: turn.sig ? turn.q : undefined, live: !turn.sig };
+        if (e.carol) { const id = e.carol; patchMessage(id, (m) => ({ ...m, ...final, noted: e.noted ?? m.noted })); return; }
+        const id = uid();
+        e.carol = id;
+        setMessages((ms) => [...ms, { id, role: 'assistant', at: now(), noted: e.noted, ...final }]);
+      },
+      onRevise: (n, r) => {
+        const id = exchanges.current.get(n)?.carol;
+        if (id) patchMessage(id, (m) => ({ ...m, text: r.text, sources: r.sources, sig: r.sig || m.sig, live: false }));
+      },
+      onProfile: (n, updates) => {
+        let p = profileRef.current;
+        const noted: NonNullable<StoredMessage['noted']> = [];
+        for (const u of updates) { noted.push({ label: describeUpdate(u), undo: inverseOf(p, u) }); p = applyUpdates(p, [u]); }
+        profileRef.current = p;
+        persistProfile(p);
+        const e = entry(n);
+        e.noted = [...(e.noted ?? []), ...noted];
+        if (e.carol) { const id = e.carol; patchMessage(id, (m) => ({ ...m, noted: e.noted })); }
+      },
+      onError: (kind) => {
+        setNotice({ mic: t.voiceNoMic, budget: t.voiceBudget, busy: t.voiceBusy, unavailable: t.voiceUnavailable }[kind]);
+        setNoticeSound(kind === 'mic');
+      },
+      onQuiet: (warn) => setNotice(warn ? t.voiceQuietWarn : ''),
+      onAutoEnd: (reason) => setNotice(reason === 'quiet' ? t.voiceEndedQuiet : reason === 'limit' ? t.voiceEndedLimit : t.voiceEndedHidden),
+      context: () => {
+        const finished = messagesRef.current.filter((m) => !m.error && !m.streaming && m.text);
+        const after = summaryRef.current ? finished.findIndex((m) => m.id === summaryRef.current!.through) + 1 : 0;
+        const history: ChatTurn[] = finished.slice(Math.max(0, after)).map((m) => ({ role: m.role, text: m.text }));
+        return { profile: profileRef.current, history, summary: after > 0 ? summaryRef.current?.text : undefined, today: localToday() };
+      },
+    }, audience);
+    voiceRef.current = v;
+    void v.start();
+  };
+
   // What Carol says on her own in a voice conversation (her greeting, short replies) joins the conversation as she
   // says it. The written answer she reads is already there (revealed as she speaks, below); fillers while an answer
   // is being prepared are left out, since the status line covers them.
@@ -351,7 +431,7 @@ export function App() {
 
   // Reveal the answer Carol is reading in step with her voice: earlier steps stay, the current step's words appear as
   // she says them, later steps are not shown yet. Extra details, sources and citations appear once a step is said.
-  const voiceAnswerId = voiceState ? [...messages.slice(voiceFrom)].reverse().find((m) => m.role === 'assistant' && !m.live)?.id ?? null : null;
+  const voiceAnswerId = voiceState && voiceKind === 'openai' ? [...messages.slice(voiceFrom)].reverse().find((m) => m.role === 'assistant' && !m.live)?.id ?? null : null;
   const voiceStateRef = useRef(voiceState);
   voiceStateRef.current = voiceState;
   useEffect(() => {
@@ -527,7 +607,7 @@ export function App() {
       case 'email':
         return <EmailSheet t={t} lang={lang} audience={audience} from={config?.email?.from ?? ''} messages={messages} onClose={back} />;
       case 'privacy':
-        return <PrivacySheet t={t} lang={lang} dataRelease={config?.dataRelease?.id} onClose={back} />;
+        return <PrivacySheet t={t} lang={lang} dataRelease={config?.dataRelease?.id} voiceGemini={voiceBackend() === 'gemini'} onClose={back} />;
       case 'sound':
         return (
           <SoundCheck t={t} onClose={back} />

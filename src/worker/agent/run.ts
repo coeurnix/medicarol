@@ -2,7 +2,7 @@
 
 import type { Env } from '../env';
 import { errorFacts } from '../log';
-import { createResponse, type ResponseItem } from '../openai';
+import { createResponse, tally, type ResponseItem, type ModelUsage } from '../openai';
 import { ToolContext } from '../tools/context';
 import { parseReplies, runTool, statusFor, SUGGEST_REPLIES, TOOL_DEFINITIONS } from '../tools/index';
 import { checkAnswer } from './check';
@@ -14,7 +14,7 @@ import { CITATION, mainPart } from '../../shared/speech';
 const MAX_ROUNDS = 8;
 const FINISHING_TOOLS = new Set(['suggest_replies', 'note_profile_facts']);
 
-export interface RunStats { rounds: number; tools: string[]; input: number; output: number; cached: number }
+export interface RunStats { rounds: number; tools: string[]; input: number; output: number; cached: number; models?: Record<string, ModelUsage> }
 
 /**
  * The model input for a counseling request. Order matters for cost: the fixed prompt must stay first and identical
@@ -81,9 +81,7 @@ export async function runCounselor(env: Env, req: ChatRequest, client: string, e
       onTextDelta: (d) => { roundText += d; emit({ type: 'text', delta: d }); },
       onToolCallStart: (name) => { const s = statusFor(name, req.language); if (s) emit({ type: 'status', text: s }); },
     }, signal);
-    stats.input += res.usage?.input_tokens ?? 0;
-    stats.output += res.usage?.output_tokens ?? 0;
-    stats.cached += res.usage?.input_tokens_details?.cached_tokens ?? 0;
+    tally(stats, env.COUNSEL_MODEL, res.usage);
 
     const calls = res.output.filter((o) => o.type === 'function_call') as (ResponseItem & { name: string; arguments: string; call_id: string })[];
     const finishing = roundText.trim() && calls.every((c) => FINISHING_TOOLS.has(c.name));
@@ -147,9 +145,7 @@ export async function runCounselor(env: Env, req: ChatRequest, client: string, e
 async function compact(env: Env, req: ChatRequest, fold: number, client: string, signal: AbortSignal, stats: RunStats): Promise<string | null> {
   try {
     const res = await createResponse(env, compactRequest(req.summary, req.history.slice(0, fold), env.COMPACT_MODEL ?? env.COUNSEL_MODEL, client), {}, signal);
-    stats.input += res.usage?.input_tokens ?? 0;
-    stats.output += res.usage?.output_tokens ?? 0;
-    stats.cached += res.usage?.input_tokens_details?.cached_tokens ?? 0;
+    tally(stats, env.COMPACT_MODEL ?? env.COUNSEL_MODEL, res.usage);
     stats.tools.push('compact');
     const text = res.output.filter((o) => o.type === 'message')
       .flatMap((o) => ((o as { content?: { type: string; text?: string }[] }).content ?? []))
@@ -189,9 +185,7 @@ ${mainPart(answer).replace(CITATION, '').slice(0, 4000)}` }] },
 
 async function proposeReplies(env: Env, req: ChatRequest, answer: string, client: string, signal: AbortSignal, stats: RunStats) {
   const res = await createResponse(env, repliesRequest(req, answer, env.COUNSEL_MODEL, client), {}, signal);
-  stats.input += res.usage?.input_tokens ?? 0;
-  stats.output += res.usage?.output_tokens ?? 0;
-  stats.cached += res.usage?.input_tokens_details?.cached_tokens ?? 0;
+  tally(stats, env.COUNSEL_MODEL, res.usage);
   const call = res.output.find((o) => o.type === 'function_call') as { arguments?: string } | undefined;
   return parseReplies(JSON.parse(call?.arguments || '{}').items);
 }

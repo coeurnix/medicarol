@@ -40,7 +40,15 @@ export class ToolContext {
   /** Full references for the S# codes that appear in the final answer. */
   async citedSources(answer: string): Promise<SourceRef[]> {
     const used = new Set(citedIds(answer));
-    const wanted = [...this.sourceIds.entries()].filter(([, s]) => used.has(s));
+    return this.refs([...this.sourceIds.entries()].filter(([, s]) => used.has(s)));
+  }
+
+  /** Every source the tools returned (for spoken answers, which carry no citation codes). */
+  async allSources(): Promise<SourceRef[]> {
+    return this.refs([...this.sourceIds.entries()]);
+  }
+
+  private async refs(wanted: [string, string][]): Promise<SourceRef[]> {
     if (!wanted.length) return [];
     const ids = wanted.map(([id]) => id);
     const rows = await this.env.DB.prepare(`SELECT id, title, publisher, url, published, retrieved, plan_year FROM source WHERE id IN (${ids.map(() => '?').join(',')})`)

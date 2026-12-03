@@ -204,10 +204,17 @@ Los nombres de medicamentos vienen de RxNorm, datos públicos de la Biblioteca N
 MediCarol es software de código abierto con licencia GNU AGPL: cualquier persona puede [ver y reutilizar su código en GitHub](https://github.com/coeurnix/medicarol). Esta herramienta ofrece información general, no asesoría legal, financiera ni médica.`,
 };
 
-export function PrivacySheet(props: { t: Strings; lang: Lang; dataRelease?: string; onClose: () => void }) {
+// Shown when voice conversations use Gemini Live (VOICE_BACKEND=gemini, or chosen on the preview).
+const PRIVACY_GEMINI: Record<Lang, string> = {
+  en: `**Voice conversations use Google's Gemini.** When you talk with Carol, your voice, the conversation, and the facts in "My information" go through MediCarol's server to Google, whose Gemini model listens and answers out loud. Under Google's terms for paid use, this is not used to improve Google's products, but Google may keep it for a limited time to monitor for abuse. A written copy of the conversation still goes to OpenAI to check answers for missing points and to summarize long conversations. If Carol looks something up on the web, the search goes to Google Search, and the sources show it as a web search result.`,
+  es: `**Las conversaciones por voz usan Gemini de Google.** Cuando habla con Carol, su voz, la conversación y los datos de "Mi información" pasan por el servidor de MediCarol a Google, cuyo modelo Gemini escucha y responde en voz alta. Según las condiciones de Google para el uso pagado, esto no se usa para mejorar los productos de Google, pero Google puede conservarlo por un tiempo limitado para detectar abusos. Una copia escrita de la conversación también va a OpenAI para revisar si faltan puntos en las respuestas y resumir las conversaciones largas. Si Carol busca algo en internet, la búsqueda va a Google Search, y las fuentes lo muestran como resultado de búsqueda web.`,
+};
+
+export function PrivacySheet(props: { t: Strings; lang: Lang; dataRelease?: string; voiceGemini?: boolean; onClose: () => void }) {
   return (
     <Sheet title={props.t.privacy} closeLabel={props.t.close} onClose={props.onClose}>
       <div class="prose"><Markdown text={PRIVACY[props.lang]} /></div>
+      {props.voiceGemini && <div class="prose"><Markdown text={PRIVACY_GEMINI[props.lang]} /></div>}
       {props.dataRelease && <p class="meta"><small>Data: {props.dataRelease}</small></p>}
     </Sheet>
   );

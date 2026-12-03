@@ -56,6 +56,9 @@ const secrets = {
   HASH_SALT: randomBytes(24).toString('base64url'),
   ...(dotenv.TURNSTILE_SECRET ? { TURNSTILE_SECRET: dotenv.TURNSTILE_SECRET } : {}),
   ...(dotenv.SERVICE_TOKEN ? { SERVICE_TOKEN: dotenv.SERVICE_TOKEN } : {}),
+  // Gemini voice (VOICE_BACKEND=gemini). Must belong to a billed Google project (paid tier: not used to improve
+  // Google's products).
+  ...(dotenv.GEMINI_API_KEY ? { GEMINI_API_KEY: dotenv.GEMINI_API_KEY } : {}),
   ...(accessCode ? { PREVIEW_ACCESS_CODE: accessCode } : {}),
 };
 

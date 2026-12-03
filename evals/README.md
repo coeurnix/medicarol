@@ -15,9 +15,19 @@ npm run evals -- --no-grade                # transcripts only
 npm run evals -- --repeat 3                # each case 3 times: lists expectations judged differently across runs
 npm run evals -- --grades 3                # grade each transcript 3 times (default 2)
 npm run evals -- --base http://localhost:5173   # against `npm run dev`
+npm run evals -- --mode voice              # OpenAI voice pathway: the answers GPT-Live reads aloud
+npm run evals -- --backend gemini --input audio   # Gemini Live voice: each line spoken by a synthetic older voice
+npm run evals -- --backend gemini --input text    # faster: the person's lines sent as text
+npm run evals -- --backend gemini --thinking LOW  # try a Gemini thinking level
+uv run evals/compare.py evals/results/<A> evals/results/<B>   # side by side: accuracy, cost, wait, recognition
 ```
 
-Needs `.env` (OPENAI_PRIVATE_DATA_API_KEY for grading synthetic conversations, SERVICE_TOKEN to pass Turnstile). Results go to `evals/results/<timestamp>/report.md` (git-ignored).
+Needs `.env` (OPENAI_PRIVATE_DATA_API_KEY for grading synthetic conversations, SERVICE_TOKEN to pass Turnstile;
+GEMINI_API_KEY for the synthetic voice). Results go to `evals/results/<timestamp>-<backend>/report.md` (git-ignored).
+
+Each report also estimates what every conversation would cost as a voice conversation, at list prices with prompt
+caching (`evals/costs.py`): GPT-Live minutes (modeled from speaking time and the wait for Sol's first step) plus Sol
+and Luna tokens, or Gemini Live tokens (measured) plus Luna. Update the prices in `evals/costs.py` when they change.
 
 ## For the adviser reviewing a report
 

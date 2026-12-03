@@ -7,8 +7,21 @@ export interface ResponseItem { type: string; [k: string]: unknown }
 
 export interface ResponseResult {
   output: ResponseItem[];
-  usage: { input_tokens: number; output_tokens: number; input_tokens_details?: { cached_tokens?: number } };
+  usage: { input_tokens: number; output_tokens: number; input_tokens_details?: { cached_tokens?: number; cache_write_tokens?: number } };
   status: string;
+}
+
+/** Tokens per model, for cost: cache reads and writes are priced differently from other input (see evals/costs.py). */
+export interface ModelUsage { input: number; cached: number; write: number; output: number }
+export interface UsageStats { input: number; output: number; cached: number; models?: Record<string, ModelUsage> }
+
+/** Add one response's usage to the running totals (overall and for its model). */
+export function tally(stats: UsageStats, model: string, usage: ResponseResult['usage'] | undefined): void {
+  const input = usage?.input_tokens ?? 0, output = usage?.output_tokens ?? 0;
+  const cached = usage?.input_tokens_details?.cached_tokens ?? 0, write = usage?.input_tokens_details?.cache_write_tokens ?? 0;
+  stats.input += input; stats.output += output; stats.cached += cached;
+  const m = ((stats.models ??= {})[model] ??= { input: 0, cached: 0, write: 0, output: 0 });
+  m.input += input; m.cached += cached; m.write += write; m.output += output;
 }
 
 export interface StreamHandlers {

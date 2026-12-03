@@ -52,7 +52,7 @@ export async function rateLimit(limiter: RateLimit, key: string): Promise<void> 
   if (!success) throw new HttpError(429, 'rate_limited', 'Too many requests. Please wait a moment and try again.');
 }
 
-type Metric = 'tokens' | 'voice_seconds' | 'speech_chars' | 'emails';
+type Metric = 'tokens' | 'voice_seconds' | 'speech_chars' | 'emails' | 'searches';
 
 /** A daily-rotating pseudonym for budgets (never the raw value). */
 export async function pseudonym(env: Env, value: string): Promise<string> {
@@ -60,6 +60,13 @@ export async function pseudonym(env: Env, value: string): Promise<string> {
   return [...new Uint8Array(digest)].slice(0, 12).map((b) => b.toString(16).padStart(2, '0')).join('');
 }
 
+/** An optional daily limit from a setting: unset, empty or 0 means no limit. */
+export function optionalLimit(v: string | undefined, scale = 1): number {
+  const n = Number(v);
+  return v && n > 0 ? n * scale : Infinity;
+}
+
+/** Refuse when the visitor (or, if a service-wide limit is set, the whole service) has used up today's budget. */
 export async function checkBudget(env: Env, client: string, metric: Metric, globalLimit: number, clientLimit: number): Promise<void> {
   const day = today();
   const rows = await env.DB.prepare(`SELECT client, ${metric} AS used FROM usage_daily WHERE day = ? AND client IN (?, '*')`).bind(day, client).all<{ client: string; used: number }>();
@@ -73,6 +80,8 @@ export async function checkBudget(env: Env, client: string, metric: Metric, glob
     if (r.client === client && r.used >= clientLimit) throw new HttpError(429, 'budget_client', 'You have reached the daily limit for this device.');
   }
 }
+
+export type { Metric };
 
 export async function addUsage(env: Env, client: string, metric: Metric, amount: number): Promise<void> {
   if (!amount) return;

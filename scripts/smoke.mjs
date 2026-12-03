@@ -4,6 +4,8 @@
 //
 //   npm run smoke                       # https://medicareguide-preview.coeurnix.workers.dev
 //   npm run smoke -- --base http://localhost:5173 --no-voice
+//   npm run smoke -- --gemini                 # also Gemini voice (preview: ?voice=gemini), with a spoken question
+//   npm run smoke -- --gemini --only Gemini   # just that test
 //
 // Checks: welcome flow; a typed question gets an answer, read-aloud works (signed speech), and the answer is signed for
 // email; counselor mode (chosen on the welcome page) answers about a client and keeps nothing on the device; Spanish at the largest
@@ -12,7 +14,7 @@
 // Turnstile can't be passed by automation (that's its job), so requests carry SERVICE_TOKEN from .env.
 
 import { spawn } from 'node:child_process';
-import { existsSync, readFileSync } from 'node:fs';
+import { existsSync, readFileSync, writeFileSync } from 'node:fs';
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 
@@ -31,9 +33,10 @@ if (!browserPath) { console.error('No Chrome or Edge found; set SMOKE_BROWSER.')
 
 const sleep = (ms) => new Promise((r) => setTimeout(r, ms));
 
-async function openPage({ width = 390, height = 844 } = {}) {
+async function openPage({ width = 390, height = 844, audioFile = '' } = {}) {
   const port = 9400 + Math.floor(Math.random() * 500);
   const proc = spawn(browserPath, ['--headless=new', '--use-fake-device-for-media-stream', '--use-fake-ui-for-media-stream',
+    ...(audioFile ? [`--use-file-for-fake-audio-capture=${audioFile}%noloop`] : []),
     `--remote-debugging-port=${port}`, `--user-data-dir=${join(tmpdir(), `mg-smoke-${port}-${Date.now()}`)}`, '--no-first-run', '--mute-audio',
     '--autoplay-policy=no-user-gesture-required', 'about:blank'], { stdio: 'ignore' });
   let targets = [];
@@ -78,7 +81,9 @@ const SKIP_CHECK = `sessionStorage.setItem('mg.visit', JSON.stringify({ token: '
 const TYPE = (q) => `(() => { const ta = document.querySelector('#composer-input'); Object.getOwnPropertyDescriptor(HTMLTextAreaElement.prototype, 'value').set.call(ta, ${JSON.stringify(q)}); ta.dispatchEvent(new Event('input', { bubbles: true })); return true; })()`;
 
 const results = [];
+const only = args.includes('--only') ? args[args.indexOf('--only') + 1] : '';   // run just the tests whose name contains this
 async function test(name, fn, opts) {
+  if (only && !name.includes(only)) return;
   const page = await openPage(opts);
   const t0 = Date.now();
   try {
@@ -170,6 +175,34 @@ if (voice) {
     await p.click('End');
     await p.until(`!document.querySelector('.voice-bar') && !!document.querySelector('#composer-input')`, 5000, 'voice ends');
   });
+}
+
+// Gemini voice (preview, ?voice=gemini): a synthetic person asks a question out loud after Carol's greeting; the answer
+// arrives as she speaks, then gets its sources and signature. Costs a few cents of Gemini Live.
+if (voice && args.includes('--gemini')) {
+  const { synth } = await import('./synth.mjs');
+  const wavFile = join(tmpdir(), `mg-smoke-question-${Date.now()}.wav`);
+  const speech = await synth('What is the Part B premium for 2027?', { rate: 16000 });
+  const pcm = new Int16Array(Math.round(16000 * 16) + speech.length + 16000 * 30);   // 16 s quiet (greeting), question, quiet
+  pcm.set(speech, 16000 * 16);
+  const h = Buffer.alloc(44);
+  h.write('RIFF', 0); h.writeUInt32LE(36 + pcm.byteLength, 4); h.write('WAVE', 8); h.write('fmt ', 12); h.writeUInt32LE(16, 16); h.writeUInt16LE(1, 20); h.writeUInt16LE(1, 22);
+  h.writeUInt32LE(16000, 24); h.writeUInt32LE(32000, 28); h.writeUInt16LE(2, 32); h.writeUInt16LE(16, 34); h.write('data', 36); h.writeUInt32LE(pcm.byteLength, 40);
+  writeFileSync(wavFile, Buffer.concat([h, Buffer.from(pcm.buffer)]));
+  await test('voice (Gemini): greeting, spoken question, answer with sources and signature, End', async (p) => {
+    await p.go('/?voice=gemini');
+    await p.eval(`localStorage.setItem('mg.settings', JSON.stringify({ size: 2, lang: 'en', sound: true, soundSet: true, shared: false })); sessionStorage.setItem('mg.started', '1'); ${SKIP_CHECK}; true`);
+    await p.go('/?voice=gemini');
+    await p.click('Talk with Carol');
+    await p.until(`!!document.querySelector('.voice-bar')`, 5000, 'voice bar');
+    await p.until(`(document.querySelector('.bubble.live')?.textContent || '').split(' ').length > 5`, 25_000, 'greeting appears');
+    await p.until(`[...document.querySelectorAll('.msg.user')].some((m) => /part b/i.test(m.textContent))`, 40_000, 'spoken question recognized');
+    const answer = await p.until(`(() => { const m = JSON.parse(sessionStorage.getItem('mg.conversation') || '[]').filter((m) => m.role === 'assistant' && m.sig).pop(); return m && m.text; })()`, 60_000, 'signed answer');
+    if (!/209|two hundred nine/i.test(answer)) throw new Error(`answer lacks the 2027 premium: ${answer.slice(0, 160)}`);
+    if (!(await p.eval(`JSON.parse(sessionStorage.getItem('mg.conversation') || '[]').some((m) => (m.sources || []).length)`))) throw new Error('answer has no sources');
+    await p.click('End');
+    await p.until(`!document.querySelector('.voice-bar') && !!document.querySelector('#composer-input')`, 5000, 'voice ends');
+  }, { audioFile: wavFile });
 }
 
 const failed = results.filter((r) => !r.ok).length;

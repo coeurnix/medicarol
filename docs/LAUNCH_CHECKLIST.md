@@ -18,6 +18,16 @@ by the project owner. Launch-day steps and incident responses: [RUNBOOK.md](RUNB
 - [ ] Oregon Consumer Privacy Act (ORS 646A.570+) applicability review — likely exempt as a nonprofit/low volume,
       but health data is "sensitive data"; document the conclusion.
 - [ ] Cloudflare: confirm Workers Logs never include bodies (they don't by code); set log retention.
+- [ ] (Not in use: voice stays GPT-Live + Sol, DECISIONS #33.) **Only if Gemini voice is used with real people** (`VOICE_BACKEND=gemini`, or testers using `?voice=gemini`
+      on preview): confirm `GEMINI_API_KEY` belongs to a Google project with billing enabled (paid tier: not used to
+      improve Google's products; the free tier is); review Google's abuse-monitoring retention and whether zero data
+      retention is available; decide whether Grounding with Google Search stays on (`GEMINI_SEARCH`), review Google's
+      grounding terms (including how search suggestions must be displayed), and reconcile it with the promise that
+      Carol answers from official sources; have counsel review the in-app notice (`PRIVACY_GEMINI` in
+      `src/web/sheets.tsx`); set the secret (`node scripts/secrets.mjs production --confirm-launch --only GEMINI_API_KEY`).
+- [x] Until launch, production's settings mirror preview's (owner, 2026-12-02). Gemini voice is off in both
+      (`VOICE_BACKEND=openai`, `VOICE_BACKEND_SWITCH=false`, `GEMINI_SEARCH=off`; no `GEMINI_API_KEY` secret on either
+      Worker). Migration 0005 is applied to both.
 
 ## Insurance, counseling, and AI rules
 
@@ -63,15 +73,16 @@ by the project owner. Launch-day steps and incident responses: [RUNBOOK.md](RUNB
 - [ ] Re-test the provider directories each plan year (`NETWORK_LIVE=1 npx vitest run test/networks-live.test.ts`);
       add organizations whose public directories become reachable (Centene/Wellcare, PacificSource, Regence, Kaiser,
       ATRIO, Aetna).
-- [ ] Alerting on budgets: the Worker logs `budget_high` (service past 80% of a daily budget) and `budget_exhausted`
-      (2026-12-02). Set up a saved query or notification on them in Workers Observability.
-- [ ] Budgets: reserve capacity atomically (conditional upsert) and reconcile after each answer; consider an
-      allowance per visit (done with Turnstile). Lower the preview budgets again before inviting the public (raised
-      for development on 2026-12-01). Production voice budget: 300 minutes/day is about 15 twenty-minute
-      conversations; set it from expected traffic.
+- [ ] **Spending limits in the providers' projects are the hard stop**: no service-wide daily caps in the Worker
+      since 2026-12-02 (owner). Confirm the OpenAI project's budget and the Google project's budget (Gemini voice,
+      Search) are set, with alerts at 50% and 80%. The Worker still logs `budget_high` / `budget_exhausted` for any
+      optional service-wide cap set during an incident, and for the email and web-search caps.
+- [ ] Budgets: reserve capacity atomically (conditional upsert) and reconcile after each answer. Per visit on
+      production (2026-12-02): 2,000,000 token units and 90 voice minutes a day. Lower the preview per-visit budgets
+      again before inviting the public (raised for development on 2026-12-01).
 - [x] Prompt caching re-checked 2026-12-02: 92% of input tokens cached across the evaluation; a typical answer costs
-      about 9,600 budget units, so production's daily budget allows about 415 answers (about 41 per visit). Re-check
-      after any model change (DECISIONS #21).
+      about 9,600 budget units, so a visit's daily budget allows about 200 typed answers. Re-check after any model
+      change (DECISIONS #21).
 
 ## Data
 

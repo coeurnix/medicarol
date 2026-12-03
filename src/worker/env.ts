@@ -31,10 +31,34 @@ export interface Env {
   LIVE_VOICE_ES?: string;
   SPEECH_MODEL: string;
   COUNSEL_REASONING?: string;
-  DAILY_GLOBAL_TOKEN_BUDGET: string;
+  /** Optional service-wide daily caps (unset = none; the providers' own spending limits cap the total). For incidents. */
+  DAILY_GLOBAL_TOKEN_BUDGET?: string;
   DAILY_CLIENT_TOKEN_BUDGET: string;
-  DAILY_GLOBAL_VOICE_MINUTES: string;
+  DAILY_GLOBAL_VOICE_MINUTES?: string;
+  DAILY_GLOBAL_SPEECH_CHARS?: string;
   DAILY_CLIENT_VOICE_MINUTES: string;
+
+  /** Which voice conversation to offer: "openai" (GPT-Live listens and speaks, Sol writes each answer; the default)
+   *  or "gemini" (Gemini Live talks with the person itself, see gemini/relay.ts). */
+  VOICE_BACKEND?: string;
+  /** "true" (preview only): the browser may pick the voice backend per page (?voice=gemini or ?voice=openai). */
+  VOICE_BACKEND_SWITCH?: string;
+  /** Gemini API key (secret), from a billed (paid tier) Google project: free-tier data may be used to improve Google's products. */
+  GEMINI_API_KEY?: string;
+  GEMINI_LIVE_MODEL?: string;
+  /** Preset voice names (GET /v1beta/voices?type=prebuilt). */
+  GEMINI_VOICE_EN?: string;
+  GEMINI_VOICE_ES?: string;
+  /** Empty = fast default mode; MINIMAL | LOW | MEDIUM | HIGH adds reasoning (and latency). */
+  GEMINI_THINKING?: string;
+  /** "on": Carol may use Grounding with Google Search, within DAILY_*_SEARCHES. */
+  GEMINI_SEARCH?: string;
+  DAILY_GLOBAL_SEARCHES?: string;
+  DAILY_CLIENT_SEARCHES?: string;
+  /** Summarizes older parts of a Gemini voice conversation (default COMPACT_MODEL). */
+  GEMINI_COMPACT_MODEL?: string;
+  /** Prompt size (tokens) at which a Gemini voice conversation is compacted. */
+  GEMINI_COMPACT_TOKENS?: string;
 
   /** Transcript email through Cloudflare Email Service (see email.ts). Offered only when EMAIL_ENABLED is "true", the
    *  binding exists and EMAIL_FROM is an address on a domain onboarded to Email Sending. */

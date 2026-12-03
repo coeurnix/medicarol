@@ -63,7 +63,7 @@ Siempre responda después de que la persona hable: delegue o conteste brevemente
 };
 
 // Spoken word for word when the conversation starts. The screen shows the same topics (i18n voiceTopics).
-const GREETING: Record<Lang, string> = {
+export const GREETING: Record<Lang, string> = {
   en: 'Start the conversation by saying exactly this, warmly and unhurried, then stop and listen: "Hi, I\'m Carol, your free Medicare guide. I can help you choose a Medicare Advantage plan, compare drug plans, understand a letter from your plan, get help paying your costs, or get ready to sign up for Medicare. What would you like help with?"',
   es: 'Empiece la conversación diciendo exactamente esto, con calidez y sin prisa, y luego deténgase y escuche: "Hola, soy Carol, su guía gratuita de Medicare. Puedo ayudarle a elegir un plan Medicare Advantage, comparar planes de medicamentos, entender una carta de su plan, conseguir ayuda para pagar sus costos o prepararse para inscribirse en Medicare. ¿En qué le puedo ayudar?"',
 };
@@ -73,7 +73,7 @@ const COUNSELOR_NOTE: Record<Lang, string> = {
   en: 'The person you are talking with is a counselor helping a client. Speak to them as a knowledgeable colleague, and refer to the client as "your client".',
   es: 'La persona con quien habla es una consejera o un consejero que ayuda a un cliente. Háblele como a un colega con conocimientos y refiérase a la otra persona como "su cliente".',
 };
-const COUNSELOR_GREETING: Record<Lang, string> = {
+export const COUNSELOR_GREETING: Record<Lang, string> = {
   en: `Start the conversation by saying exactly this, warmly and unhurried, then stop and listen: "Hi, I'm Carol, MediCarol's Medicare guide. Tell me about your client's situation, or ask me about a rule, a plan, or a deadline. What are you working on?"`,
   es: 'Empiece la conversación diciendo exactamente esto, con calidez y sin prisa, y luego deténgase y escuche: "Hola, soy Carol, la guía de Medicare de MediCarol. Cuénteme la situación de su cliente, o pregúnteme sobre una regla, un plan o una fecha límite. ¿En qué está trabajando?"',
 };

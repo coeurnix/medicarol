@@ -13,26 +13,42 @@ import noticesAppeals from '../../../counseling/procedures/notices-appeals.md?ra
 import enrollment from '../../../counseling/procedures/enrollment-periods.md?raw';
 import otherCoverage from '../../../counseling/procedures/other-coverage.md?raw';
 import providers from '../../../counseling/procedures/providers.md?raw';
+import voiceDirect from '../../../counseling/voice-direct.md?raw';
 import { briefsPrompt } from './briefs';
 import { mustCoverPrompt } from './mustcover';
 import type { Audience, Lang, Profile } from '../../shared/types';
 
 const strip = (md: string) => md.replace(/<!--[\s\S]*?-->/g, '').trim();
 
-const STATIC = [
-  strip(carol),
-  strip(quickReplies).replace(/^# /m, '## '),
+const PROCEDURES = [
   strip(counselorMode),
   '# Counseling procedures',
   ...[planComparison, drugs, medigap, newToMedicare, helpPaying, noticesAppeals, enrollment, otherCoverage, providers].map((p) => strip(p).replace(/^# /m, '## ')),
   briefsPrompt(),
   mustCoverPrompt(),
+];
+
+const STATIC = [
+  strip(carol),
+  strip(quickReplies).replace(/^# /m, '## '),
+  ...PROCEDURES,
 ].join('\n\n');
 
 export const QUICK_REPLY_RULES = strip(quickReplies);
 
 /** Carol's fixed instructions: identical for every request, so the provider can cache them. */
 export const STATIC_PROMPT = STATIC;
+
+/**
+ * Carol's instructions for a speech-to-speech model that talks with the person itself (Gemini Live, see
+ * worker/gemini/): the same persona, counseling approach and procedures, with the written-answer format
+ * (Markdown, cards, citation codes, quick replies) replaced by counseling/voice-direct.md.
+ */
+export const DIRECT_VOICE_PROMPT = [
+  strip(carol).replace(/\n## Format\n[\s\S]*$/, ''),
+  strip(voiceDirect),
+  ...PROCEDURES,
+].join('\n\n');
 
 type ContextOpts = { today: string; language: Lang; mode: 'text' | 'voice'; preview: boolean; audience?: Audience };
 

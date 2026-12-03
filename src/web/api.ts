@@ -83,7 +83,12 @@ async function ensureOk(res: Response): Promise<Response> {
   throw new ApiError(res.status, code, message);
 }
 
-export interface AppConfig { preview: boolean; accessCodeRequired: boolean; dataRelease?: { id: string; created_at: string } | null; turnstile?: string | null; email?: { from: string } | null }
+export type VoiceBackend = 'openai' | 'gemini';
+export interface AppConfig {
+  preview: boolean; accessCodeRequired: boolean; dataRelease?: { id: string; created_at: string } | null; turnstile?: string | null; email?: { from: string } | null;
+  /** Which voice conversation the server offers, and whether this page may pick the other one (preview). */
+  voice?: { backend: VoiceBackend; switchable: boolean };
+}
 
 export async function getConfig(): Promise<AppConfig> {
   const c = await (await ensureOk(await fetch('/api/config'))).json<AppConfig>();
@@ -178,7 +183,12 @@ export function reportVoiceUsage(report: { seconds: number; errors: number; reas
 }
 
 export async function startVoiceSession(sdp: string, language: Lang, audience: Audience = 'self'): Promise<{ id: string; sdp: string }> {
-  return (await api('/api/voice/session', { method: 'POST', body: JSON.stringify({ sdp, language, audience }) })).json();
+  return (await api('/api/voice/session', { method: 'POST', body: JSON.stringify({ sdp, language, audience, backend: 'openai' }) })).json();
+}
+
+/** Gemini voice: a one-minute ticket for opening the voice WebSocket (see worker/gemini/ticket.ts). */
+export async function startLiveSession(language: Lang, audience: Audience = 'self'): Promise<{ ticket: string; backend: VoiceBackend }> {
+  return (await api('/api/voice/session', { method: 'POST', body: JSON.stringify({ language, audience, backend: 'gemini' }) })).json();
 }
 
 /** One exchange as sent to /api/email: the question and Carol's answer, with the signature /api/chat gave them. */

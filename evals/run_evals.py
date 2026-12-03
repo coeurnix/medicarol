@@ -1,24 +1,37 @@
 # /// script
 # requires-python = ">=3.11"
-# dependencies = []
+# dependencies = ["websockets>=13"]
 # ///
 """Run synthetic-beneficiary evaluations against a MediCarol deployment and write a reviewable report.
 
 Cases contain only made-up people. Conversations go through the preview deployment, and the grader uses
 OPENAI_PRIVATE_DATA_API_KEY (the only key in use since 2026-12-01). Never put real personal information in a case.
+
+Backends:
+  --backend openai (default)  the written answers from /api/chat (what GPT-Live reads aloud in a voice conversation)
+  --backend gemini            Gemini Live voice conversations through /api/voice/live (preview only), with each of the
+                              person's lines sent as text (--input text) or spoken by a synthetic voice (--input audio,
+                              the realistic test: speech recognition, and the person's audio billed in the context)
+Each conversation's cost is estimated as if spoken (evals/costs.py); compare runs with evals/compare.py.
 """
 
 from __future__ import annotations
 
 import argparse
+import base64
 from concurrent.futures import ThreadPoolExecutor
 import json
 import re
+import subprocess
 import sys
 import time
+import urllib.parse
 import urllib.request
 from datetime import datetime
 from pathlib import Path
+
+sys.path.insert(0, str(Path(__file__).resolve().parent))
+from costs import conversation_cost  # noqa: E402
 
 ROOT = Path(__file__).resolve().parent.parent
 CASES = ROOT / "evals" / "cases"
@@ -113,6 +126,7 @@ def chat(base: str, code: str, body: dict) -> dict:
                                  headers={"Content-Type": "application/json", "x-access-code": code, "x-mg-service": SERVICE, "x-mg-trace": "1", "User-Agent": USER_AGENT})
     out = {"text": "", "statuses": [], "profile": [], "sources": [], "suggestions": [], "error": None, "usage": None, "ms": None, "added": [], "tools": []}
     started = time.time()
+    first_step = None
     with urllib.request.urlopen(req, timeout=180) as res:
         buf = ""
         for raw in res:
@@ -125,8 +139,16 @@ def chat(base: str, code: str, body: dict) -> dict:
                 t = e["type"]
                 if t == "text":
                     out["text"] += e["delta"]
+                    # GPT-Live starts reading once the first step is complete and a second has begun (web/voice.ts).
+                    if first_step is None and re.search(r"\S\n\s*\n\s*\S", out["text"]):
+                        first_step = round(time.time() - started, 1)
                 elif t == "reset":
                     out["text"] = ""
+                    first_step = None
+                elif t == "answered":
+                    out["spoken"] = out["text"]
+                    if first_step is None:
+                        first_step = round(time.time() - started, 1)
                 elif t == "trace":  # tool calls and results (evaluations only), shown to the grader
                     out["tools"].append({"tool": e["tool"], "args": e["args"], "result": e["result"]})
                 elif t == "revise":  # completeness check added must-cover detail
@@ -144,15 +166,16 @@ def chat(base: str, code: str, body: dict) -> dict:
                 elif t == "done":
                     out["usage"], out["ms"] = e.get("usage"), e.get("ms")
     out["wall_s"] = round(time.time() - started, 1)
+    out["first_step_s"] = first_step
     return out
 
 
-def run_case(base: str, code: str, case: dict) -> list[dict]:
+def run_case(base: str, code: str, case: dict, mode: str | None = None) -> list[dict]:
     profile = {**empty_profile(), **case["profile"]}
     history: list[dict] = []
     turns = []
     for msg in case["turns"]:
-        body = {"message": msg, "history": history, "profile": profile, "language": case["language"], "mode": case.get("mode", "text"), "audience": case.get("audience", "self")}
+        body = {"message": msg, "history": history, "profile": profile, "language": case["language"], "mode": mode or case.get("mode", "text"), "audience": case.get("audience", "self")}
         if case["today"]:
             body["today"] = case["today"]
         try:
@@ -165,6 +188,117 @@ def run_case(base: str, code: str, case: dict) -> list[dict]:
         print(f"    turn {len(turns)}: {len(r['text'])} chars, {r.get('wall_s', '?')}s{' ERROR ' + r['error'] if r.get('error') else ''}", flush=True)
     turns[-1]["final_profile"] = profile
     return turns
+
+
+# ---------------------------------------------------------------- Gemini voice conversations
+
+def synth(text: str, lang: str) -> bytes:
+    """The person's line spoken by a synthetic older voice: 16 kHz 16-bit PCM (scripts/synth.mjs, cached)."""
+    out = RESULTS.parent / "audio-cache" / "tmp.pcm"
+    out.parent.mkdir(parents=True, exist_ok=True)
+    subprocess.run(["node", str(ROOT / "scripts" / "synth.mjs"), "--text", text, "--lang", lang, "--out", str(out), "--raw"],
+                   check=True, capture_output=True, timeout=120, cwd=ROOT)
+    return out.read_bytes()
+
+
+def run_case_gemini(base: str, code: str, case: dict, input_mode: str, thinking: str = "") -> tuple[list[dict], dict]:
+    from websockets.sync.client import connect
+
+    req = urllib.request.Request(f"{base}/api/voice/session", method="POST", data=json.dumps({"language": case["language"], "audience": case.get("audience", "self"), "backend": "gemini"}).encode(),
+                                 headers={"Content-Type": "application/json", "x-access-code": code, "x-mg-service": SERVICE, "x-mg-trace": "1", "User-Agent": USER_AGENT})
+    with urllib.request.urlopen(req, timeout=30) as res:
+        ticket = json.loads(res.read())["ticket"]
+    url = base.replace("https://", "wss://").replace("http://", "ws://") + "/api/voice/live?ticket=" + urllib.parse.quote(ticket)
+    profile = {**empty_profile(), **case["profile"]}
+    turns: list[dict] = []
+    session: dict = {}
+    import queue
+    import threading
+
+    with connect(url, additional_headers={"User-Agent": USER_AGENT}, max_size=None, open_timeout=30) as ws:
+        # Read events on their own thread, stamped on arrival, so timings stay right while audio is being sent.
+        events: queue.Queue = queue.Queue()
+
+        def reader() -> None:
+            try:
+                for raw in ws:
+                    events.put((time.time(), json.loads(raw)))
+            except Exception:  # noqa: BLE001
+                pass
+            events.put((time.time(), {"t": "closed"}))
+
+        threading.Thread(target=reader, daemon=True).start()
+        ws.send(json.dumps({"t": "start", "profile": profile, "history": [], "today": case["today"] or None, "greet": False, "audio": False, **({"thinking": thinking} if thinking else {})}))
+        while events.get(timeout=30)[1].get("t") != "ready":
+            pass
+        for msg in case["turns"]:
+            started = time.time()
+            person_s = None
+            if input_mode == "audio":
+                pcm = synth(msg, case["language"])
+                person_s = round(len(pcm) / 32000, 1)
+                silence = bytes(3200)
+                for i in range(0, len(pcm), 3200):   # 100 ms chunks, in real time
+                    ws.send(json.dumps({"t": "a", "d": base64.b64encode(pcm[i:i + 3200]).decode()}))
+                    time.sleep(0.1)
+                spoke_until = time.time()            # first-word latency counts from here (includes end-of-speech detection)
+                for _ in range(15):                  # 1.5 s of quiet, as a microphone would send
+                    ws.send(json.dumps({"t": "a", "d": base64.b64encode(silence).decode()}))
+                    time.sleep(0.1)
+                started = time.time()
+            else:
+                ws.send(json.dumps({"t": "text", "text": msg}))
+                spoke_until = time.time()
+            first_out = None
+            ex: dict[int, dict] = {}
+            tools, updates, statuses, settled, last = [], [], [], set(), time.time()
+            while True:
+                try:
+                    at, e = events.get(timeout=4 if settled and len(settled) == len(ex) else 150)
+                except queue.Empty:
+                    if settled and len(settled) == len(ex):
+                        break   # nothing more after Carol finished (a split utterance would have started another exchange)
+                    raise TimeoutError("no answer within 150 s") from None
+                t = e.get("t")
+                n = e.get("n")
+                if n is not None and t in ("user", "out", "turn", "revise", "profile"):
+                    ex.setdefault(n, {"n": n, "q": "", "text": "", "sources": [], "added": []})
+                if t == "out" and first_out is None:
+                    first_out = at
+                if t == "user":
+                    ex[n]["q"] = e["text"]
+                elif t == "turn":
+                    ex[n].update({"text": e["text"], "sources": e["sources"], "latency_ms": e.get("latency_ms"), "audio_s": e.get("audio_s"), "interrupted": e.get("interrupted"), "searches": e.get("searches", [])})
+                elif t == "revise":
+                    ex[n].update({"text": e["text"], "sources": e["sources"], "added": e.get("added", [])})
+                elif t == "trace":
+                    tools.append({"tool": e["tool"], "args": e["args"], "result": e["result"]})
+                elif t == "profile":
+                    updates += e["updates"]
+                elif t == "status":
+                    statuses.append(e["text"])
+                elif t == "usage":
+                    session = e
+                elif t == "settled":
+                    settled.add(n)
+                elif t in ("error", "ended", "closed"):
+                    raise RuntimeError(f"voice session {t}: {e}")
+                if time.time() - started > 240:
+                    raise TimeoutError("turn took over 4 minutes")
+            parts = [ex[k] for k in sorted(ex)]
+            first = parts[0] if parts else {}
+            r = {"user": msg, "text": "\n\n".join(p["text"] for p in parts if p["text"]), "sources": [s for p in parts for s in p["sources"]],
+                 "added": [a for p in parts for a in p["added"]], "profile": updates, "tools": tools, "statuses": statuses,
+                 "heard": " / ".join(p["q"] for p in parts if p["q"]), "exchanges": len(parts), "person_s": person_s,
+                 "latency_ms": round((first_out - spoke_until) * 1000) if first_out else None, "server_latency_ms": first.get("latency_ms"), "audio_s": round(sum(p.get("audio_s") or 0 for p in parts), 1),
+                 "searches": [q for p in parts for q in p.get("searches", [])], "wall_s": round(time.time() - started, 1), "error": None}
+            profile = apply_updates(profile, updates)
+            turns.append(r)
+            print(f"    turn {len(turns)}: {len(r['text'])} chars, first audio {r['latency_ms']} ms, {r['audio_s']} s spoken"
+                  + (f", heard: {r['heard'][:80]!r}" if input_mode == "audio" else ""), flush=True)
+        ws.send(json.dumps({"t": "end"}))
+    turns[-1]["final_profile"] = profile
+    return turns, session
 
 
 # ---------------------------------------------------------------- grading
@@ -211,6 +345,10 @@ def grade(key: str, case: dict, turns: list[dict]) -> dict:
         exp.append(f"- {e}" + "".join(f"\n    (note, not a requirement: {n})" for n in ns))
     who = ("\nThe user chose counselor mode: they are a counselor or helper asking about a client, so the answers speak to the counselor about the client."
            if case.get("audience") == "counselor" else "")
+    if case.get("_spoken"):
+        who += ("\nThis was a voice conversation: each ASSISTANT answer is a transcript of what the assistant said out loud (numbers appear as spoken), "
+                "followed by any written \"More detail\" the app added to the on-screen transcript. Spoken answers have no tables or cards; "
+                "an expectation about cards passes if none were used.")
     prompt = (f"Case: {case['title']}\nToday's date in the conversation: {case['today']}{who}\nAbout the person (assistant did not see this): {case['person']}\n\n"
               f"Expectations:\n" + "\n".join(exp) + "\n\nConversation:\n" + "\n\n".join(convo))
     body = {"model": GRADER_MODEL, "instructions": GRADER_INSTRUCTIONS, "input": prompt, "store": False, "reasoning": {"effort": "medium"},
@@ -304,6 +442,15 @@ def report(run_dir: Path, results: list[dict], base: str) -> Path:
         lines += ["", f"**All MUST expectations:** {totals['pass']}/{totals['n']} pass ({round(100 * totals['pass'] / totals['n'])}%), "
                       f"{totals['split']} split between graders, {totals['partial']} partial, {totals['fail']} fail. "
                       f"Counting splits as half: {round(100 * (totals['pass'] + totals['split'] / 2) / totals['n'])}%."]
+    costed = [r["cost"] for r in results if r.get("cost")]
+    if costed:
+        avg = lambda k: sum(c[k] for c in costed) / len(costed)  # noqa: E731
+        lines += ["", "## Cost as a voice conversation", "",
+                  f"Average per conversation ({len(costed)} conversations, {sum(len(r['turns']) for r in results if r.get('cost')) / len(costed):.1f} turns each): "
+                  f"**${avg('total'):.3f}**: voice ${avg('voice'):.3f}, answers and checks ${avg('answers'):.3f}, about {avg('minutes'):.1f} minutes. "
+                  "List prices; see evals/costs.py for the model.", "",
+                  "| Case | Run | Total | Voice | Answers/checks | Minutes |", "|---|---|---|---|---|---|"]
+        lines += [f"| {r['case']['id']} | {r.get('run', 1)} | ${r['cost']['total']:.3f} | ${r['cost']['voice']:.3f} | ${r['cost']['answers']:.3f} | {r['cost']['minutes']} |" for r in results if r.get("cost")]
     runs = max((r.get("run", 1) for r in results), default=1)
     if runs > 1:
         # The same expectation judged differently across runs points to an unreliable answer (or an unclear expectation).
@@ -323,6 +470,8 @@ def report(run_dir: Path, results: list[dict], base: str) -> Path:
             lines += [f"**Saved profile at start:** `{json.dumps(c['profile'])}`", ""]
         for i, t in enumerate(r["turns"], 1):
             lines += [f"### Turn {i}", "", f"> **Person:** {t['user']}", ""]
+            if t.get("heard") and t["heard"].strip().lower() != t["user"].strip().lower():
+                lines += [f"> *Heard as:* {t['heard']}", ""]
             if t.get("error"):
                 lines += [f"**Error:** {t['error']}", ""]
             lines += ["**Carol:**", "", t["text"].replace("<details>", "").replace("</details>", "").replace("<summary>", "**").replace("</summary>", "**"), ""]
@@ -358,6 +507,10 @@ def main() -> int:
     ap.add_argument("--no-grade", action="store_true")
     ap.add_argument("--repeat", type=int, default=1, help="run each case this many times to see how steady the answers are")
     ap.add_argument("--grades", type=int, default=2, help="grade each transcript this many times (disagreements are reported as split)")
+    ap.add_argument("--backend", choices=["openai", "gemini"], default="openai", help="voice pathway to evaluate (see top of file)")
+    ap.add_argument("--mode", choices=["text", "voice"], help="openai: send every turn in this mode (voice = what GPT-Live reads aloud)")
+    ap.add_argument("--input", choices=["text", "audio"], default="text", help="gemini: the person's lines as text, or spoken by a synthetic voice")
+    ap.add_argument("--thinking", default="", help="gemini: try a thinking level for these sessions (MINIMAL, LOW, MEDIUM, HIGH)")
     args = ap.parse_args()
 
     env = read_env(ROOT / ".env")
@@ -374,12 +527,25 @@ def main() -> int:
     if not cases:
         print("no cases found", file=sys.stderr)
         return 1
-    run_dir = RESULTS / datetime.now().strftime("%Y%m%d-%H%M%S")
+    label = f"gemini-{args.input}{'-' + args.thinking.lower() if args.thinking else ''}" if args.backend == "gemini" else f"openai{'-' + args.mode if args.mode else ''}"
+    run_dir = RESULTS / f"{datetime.now().strftime('%Y%m%d-%H%M%S')}-{label}"
     run_dir.mkdir(parents=True, exist_ok=True)
     results = []
     for run, c in [(n, c) for n in range(1, max(args.repeat, 1) + 1) for c in cases]:
         print(f"[{c['id']}]{f' run {run}' if args.repeat > 1 else ''} {c['title']}", flush=True)
-        turns = run_case(args.base, code, c)
+        session = None
+        if args.backend == "gemini":
+            c = {**c, "_spoken": True}
+            try:
+                turns, session = run_case_gemini(args.base, code, c, args.input, args.thinking)
+            except Exception as e:  # noqa: BLE001
+                print(f"    voice session failed: {e}", flush=True)
+                turns = [{"user": m, "text": "", "error": f"voice session failed: {e}"} for m in c["turns"]]
+        else:
+            turns = run_case(args.base, code, c, args.mode)
+        cost = conversation_cost(args.backend, turns, session) if not all(t.get("error") for t in turns) else None
+        if cost:
+            print(f"    cost as a voice conversation: ${cost['total']:.3f} (voice ${cost['voice']:.3f} + answers ${cost['answers']:.3f}, ~{cost['minutes']} min)", flush=True)
         g = None
         if all(t.get("error") and not t.get("text") for t in turns):
             print("    not graded: every turn failed", flush=True)
@@ -390,9 +556,9 @@ def main() -> int:
                 print(f"    graded: {sum(x['verdict'] == 'pass' for x in must)}/{len(must)} MUST pass, {len(g['concerns'])} concerns", flush=True)
             except Exception as e:  # noqa: BLE001
                 print(f"    grading failed: {e}", flush=True)
-        results.append({"case": c, "turns": turns, "grade": g, "run": run})
+        results.append({"case": c, "turns": turns, "grade": g, "run": run, "backend": label, "cost": cost, "session": session})
         (run_dir / "results.json").write_text(json.dumps(results, indent=2, ensure_ascii=False), encoding="utf-8")
-    path = report(run_dir, results, args.base)
+    path = report(run_dir, results, f"{args.base} ({label})")
     print(f"\nReport: {path}")
     return 0
 

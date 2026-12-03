@@ -1,7 +1,7 @@
 # Runbook: launch day and incidents
 
 Production is the `medicareguide` Worker at https://medicareguide.coeurnix.workers.dev (until a custom domain is
-added). Its D1 database already has the app tables (migrations 0001–0004) and the data release `20261202-0915`
+added). Its D1 database already has the app tables (migrations 0001–0005) and the data release `20261202-0915`
 (the same build as preview). Its Turnstile widget ("MediCarol") already accepts that hostname. Email sends from
 `carol@medicarol.coeurnix.party` with "Email preview" off.
 
@@ -31,7 +31,9 @@ overwritten by the next deploy, so also change `wrangler.jsonc`.
 |---|---|
 | Stop all AI (chat, voice, read-aloud) | Set `KEY_PROFILE` to `off`. On production hostnames every AI request then gets a 503 and the app shows an error. |
 | Stop email | Set `EMAIL_ENABLED` to `false`; the option disappears from the app. |
-| Costs climbing | Lower `DAILY_GLOBAL_TOKEN_BUDGET`, `DAILY_GLOBAL_VOICE_MINUTES` or `DAILY_GLOBAL_EMAILS` (and the per-visit ones). |
+| Switch voice backend | `VOICE_BACKEND` = `openai` (GPT-Live + Sol) or `gemini` (Gemini Live). Gemini needs the `GEMINI_API_KEY` secret, migration 0005 and the Gemini items in LAUNCH_CHECKLIST.md. |
+| Gemini web searches misbehaving or over quota | Set `GEMINI_SEARCH` to `off` (new voice conversations stop searching), or lower `DAILY_GLOBAL_SEARCHES`. |
+| Costs climbing | The OpenAI and Google projects' spending limits are the hard stop. To slow use first: set a service-wide cap (`DAILY_GLOBAL_TOKEN_BUDGET`, `DAILY_GLOBAL_VOICE_MINUTES`, `DAILY_GLOBAL_SPEECH_CHARS`; unset by default) or lower the per-visit ones (`DAILY_CLIENT_*`). |
 | OpenAI key exposed or abused | Rotate it in the OpenAI project, put the new one in `.env` as `OPENAI_PRIVATE_DATA_API_KEY`, then `node scripts/secrets.mjs production --confirm-launch --only OPENAI_API_KEY`. |
 | A deploy broke something | `npx wrangler deployments list`, then `npx wrangler rollback <version-id>`. |
 | Bad data release | `npm run data -- rollback --env production --bookmark <bookmark>` (each release's bookmark is in its manifest). |

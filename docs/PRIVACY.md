@@ -12,7 +12,10 @@ notice shown in the app is in `src/web/sheets.tsx` (`PRIVACY`).
 | Conversation | Browser sessionStorage (this tab); recent turns sent with each request | Until the tab closes or "New conversation" |
 | Conversation summary (long conversations only) | Made by the Worker from older messages (no names or ID numbers), kept in sessionStorage with the conversation and sent instead of those messages | Same as the conversation. Shared-computer mode: memory only |
 | Chat request (message, recent turns, profile, optional photo) | Worker → OpenAI Responses API (`store: false`) | Not stored by MediCarol. OpenAI: see "Provider retention" |
-| Voice audio | Browser ⇄ OpenAI GPT-Live over WebRTC (session created by the Worker, `store: false`) | Not stored by MediCarol |
+| Voice audio (`VOICE_BACKEND=openai`, the default) | Browser ⇄ OpenAI GPT-Live over WebRTC (session created by the Worker, `store: false`) | Not stored by MediCarol |
+| Voice audio (`VOICE_BACKEND=gemini`; switched off, DECISIONS #33) | Browser ⇄ Worker (WebSocket) ⇄ Google Gemini Live: the person's voice, Carol's instructions, the profile, a summary and the last few exchanges as text, tool results. The Worker holds the transcript in memory during the call (to summarize it, check answers and sign them for email) | Not stored or logged by MediCarol. Google: see "Provider retention" |
+| Voice conversation text for checks and summaries (Gemini voice) | Worker → OpenAI (Luna, `store: false`): the completeness check and, in long calls, a summary of older exchanges | Not stored by MediCarol |
+| Web search (Gemini voice, when `GEMINI_SEARCH=on`) | Gemini → Google Search: queries the model writes (it is told never to include personal details) | Google's grounding terms. Counted per day in `usage_daily.searches` (counts only, no queries) |
 | Read-aloud text | Worker → OpenAI Realtime (out-of-band response, no conversation) | Not stored |
 | Usage counters | D1 `usage_daily`: day, salted daily-rotating client hash, token/second/char counts | 14 days (daily cron) |
 | Counselor mode | The client's facts are kept in memory only (like shared-computer mode); "New client" clears them | Until the page closes or "New client" |
@@ -74,6 +77,9 @@ mid-fifties"), created in the private project. Creating voices is not covered by
 descriptions contain no user data, and live speech generation itself remains ZDR-eligible. Voices are
 project-scoped: if the API key moves to another project, recreate them (see `src/worker/voice.ts`).
 
+Gemini voice conversations use preset voices from Google's library (`GEMINI_VOICE_EN`, `GEMINI_VOICE_ES`), chosen to
+resemble Carol's GPT-Live voice; nothing is created or uploaded.
+
 ## Provider retention (verify before launch)
 
 - Responses API calls set `store: false`; voice sessions set `store: false`. These stop application-state storage,
@@ -83,6 +89,12 @@ project-scoped: if the API key moves to another project, recreate them (see `src
 - Medicare questions with medicines and conditions can be health information. MediCarol is not a HIPAA covered
   entity or business associate by default, but a BAA and ZDR give stronger assurances. Decide with counsel.
 - Disabling training-data sharing on the private project is necessary but not sufficient.
+
+- **Google (Gemini voice).** The Gemini API's paid tier does not use prompts or responses to improve Google's products;
+  the free tier does. `GEMINI_API_KEY` must come from a project with billing enabled before any real person uses
+  Gemini voice. Google may still keep data for a limited period for abuse monitoring, and Grounding with Google Search
+  has its own retention terms; zero data retention for the Gemini API needs a separate arrangement with Google.
+  Confirm the current terms before switching `VOICE_BACKEND` to `gemini` with real people.
 
 See [LAUNCH_CHECKLIST.md](LAUNCH_CHECKLIST.md) for the actions.
 

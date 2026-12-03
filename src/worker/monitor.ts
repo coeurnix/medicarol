@@ -8,7 +8,7 @@
 
 import { DurableObject } from 'cloudflare:workers';
 import type { Env } from './env';
-import { addUsage, today } from './guard';
+import { addUsage, optionalLimit, today } from './guard';
 
 export const MAX_VOICE_S = 20 * 60;   // also enforced in the browser
 const TICK_MS = 60_000;
@@ -87,7 +87,7 @@ export class VoiceMonitor extends DurableObject<Env> {
   private async overBudget(): Promise<boolean> {
     const rows = await this.env.DB.prepare('SELECT client, voice_seconds AS used FROM usage_daily WHERE day = ? AND client IN (?, \'*\')')
       .bind(today(), this.s!.client).all<{ client: string; used: number }>();
-    return rows.results.some((r) => r.used >= (r.client === '*' ? Number(this.env.DAILY_GLOBAL_VOICE_MINUTES) : Number(this.env.DAILY_CLIENT_VOICE_MINUTES)) * 60);
+    return rows.results.some((r) => r.used >= (r.client === '*' ? optionalLimit(this.env.DAILY_GLOBAL_VOICE_MINUTES, 60) : Number(this.env.DAILY_CLIENT_VOICE_MINUTES) * 60));
   }
 
   private close(reason: string): void {

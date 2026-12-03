@@ -106,5 +106,5 @@ export type ChatEvent =
   | { type: 'summary'; text: string; covered: number }   // fold the first `covered` history messages into this summary
   | { type: 'trace'; tool: string; args: string; result: string }   // tool calls and results, only for our own evaluations (x-mg-trace with SERVICE_TOKEN)
   | { type: 'signed'; sig: string }   // signature over the question, the final answer and its sources, so it can be emailed (see worker/speechsig.ts)
-  | { type: 'done'; usage?: { input: number; output: number; cached: number }; ms: number }
+  | { type: 'done'; usage?: { input: number; output: number; cached: number; models?: Record<string, { input: number; cached: number; write: number; output: number }> }; ms: number }
   | { type: 'error'; code: string; message: string };

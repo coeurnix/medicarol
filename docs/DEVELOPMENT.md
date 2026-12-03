@@ -13,6 +13,8 @@ Browser (Preact PWA)                 Cloudflare Worker                         O
                                     │   provider directory check
                               ─►  /api/speech  (Realtime mini, verbatim) ─►  GPT-Realtime 2.1 Mini
                               ─►  /api/voice/session (SDP broker) ────────►  GPT-Live 1.1 (WebRTC, client delegation)
+                              ─►  /api/voice/live (WebSocket relay) ──────►  Gemini 4 Live (VOICE_BACKEND=gemini;
+                                    │   same tools; Luna summarizes/checks        Carol talks directly, no Sol)
                               ─►  /api/email (signed answers only) ───────►  Cloudflare Email Service
                                     │
                                     ▼
@@ -54,7 +56,14 @@ npm run db:migrate:preview      # apply new D1 migrations before deploying
 npm run deploy:preview          # https://medicareguide-preview.coeurnix.workers.dev
 npm run smoke                   # browser smoke tests against the preview (includes ~1 min of voice)
 npm run evals                   # synthetic beneficiaries → evals/results/<run>/report.md
+npm run evals -- --backend gemini --input audio --repeat 2   # the same cases as Gemini voice conversations
+uv run evals/compare.py evals/results/<run A> evals/results/<run B>   # accuracy, cost per conversation, latency
+npm run smoke -- --gemini --only Gemini   # browser test of Gemini voice with a synthetic spoken question
 ```
+
+Voice: `VOICE_BACKEND` in `wrangler.jsonc` chooses GPT-Live + Sol (`openai`) or Gemini Live (`gemini`); preview
+also accepts `?voice=gemini` on the page. Gemini needs `GEMINI_API_KEY` in `.env` (set it on a Worker with
+`node scripts/secrets.mjs preview --only GEMINI_API_KEY`). See ARCHITECTURE.md, "Voice conversations".
 
 Production is deployed only at launch: `npm run secrets:production -- --confirm-launch` and
 `npm run deploy:production -- --confirm-launch` (see [RUNBOOK.md](RUNBOOK.md)).

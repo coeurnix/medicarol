@@ -358,3 +358,29 @@ benefits in one sentence.
   still keeps delivery records, and message bodies for about seven days unless "Email preview" is turned off for the
   domain, which is a launch requirement. Replies to the reply-to address can quote the transcript; the footer warns
   that replies go to the people who run MediCarol.
+
+### 33. Voice stays GPT-Live + Sol; a Gemini Live pathway is built, evaluated and kept switched off (2026-12-02)
+
+- **Why we tried it.** Gemini 4 Live (released 2026-12-02) is a fast speech-to-speech model that can call tools, so
+  Carol could talk directly, without a second model writing each answer, and answer in about a second and a half
+  instead of six.
+- **What was built** (ARCHITECTURE.md, "Voice conversations: two backends"): `VOICE_BACKEND` = `openai` | `gemini`.
+  The Gemini pathway relays audio through the Worker (the key never reaches the browser), uses Carol's instructions
+  and tools (`counseling/voice-direct.md` replaces the written-answer format), keeps the completeness check, email
+  signing and budgets, and compacts long calls with Luna summaries and fresh sessions because Gemini Live has no
+  prompt caching. Optional Grounding with Google Search for things MediCarol's sources can't cover. Voices chosen to
+  resemble Carol's: `en-us-podcaster-11` and `es-419-tutor-3`. Evaluations can now run either pathway, with the
+  person's lines spoken by a synthetic voice (`--backend gemini --input audio`) and a cost estimate per conversation
+  (`evals/costs.py`, `evals/compare.py`).
+- **Result** (`evals/comparisons/2026-12-02-voice-openai-vs-gemini.md`): GPT-Live + Sol met 93% of required points
+  at about $0.16 per conversation; Gemini, after fixing its first-version problems (answering before its lookups
+  returned, too few lookups, reading source codes aloud), met 65–73% at $0.11–0.14, with Carol starting to speak
+  after about 1.6 s instead of 5.7 s. Its misses are missing detail: a spoken answer leaves out what Sol puts on
+  screen. Thinking mode cost three times as much for little gain. Speech recognition was good.
+- **Decision (owner).** Keep the OpenAI pathway. The Gemini pathway stays in the code, off in both environments
+  (`VOICE_BACKEND=openai`, `VOICE_BACKEND_SWITCH=false`, `GEMINI_SEARCH=off`), and the Gemini key was removed from
+  the preview Worker. Revisit when Google improves the model; a written companion for the screen and a shorter fixed
+  prompt are the next things to try. Before any real person uses it, complete the Gemini items in the launch checklist.
+- **Also decided today:** no service-wide daily caps (the provider projects' spending limits are the hard stop);
+  per-visit caps on production of 2,000,000 token units and 90 voice minutes. Until production is deployed, its
+  settings and database migrations mirror preview's (migration 0005, web-search counters, is applied to both).

@@ -3,7 +3,7 @@
 
 import { runCounselor } from './agent/run';
 import type { Env } from './env';
-import { addUsage, checkAccess, checkBudget, checkKeyProfile, clientId, HttpError, pseudonym, rateLimit, readJson } from './guard';
+import { addUsage, checkAccess, checkBudget, optionalLimit, checkKeyProfile, clientId, HttpError, pseudonym, rateLimit, readJson } from './guard';
 import { isService, startVisit, turnstileOn, visitId } from './visit';
 import { speak } from './speech';
 import { createVoiceSession } from './voice';
@@ -13,13 +13,14 @@ import { speechSigner, verifySpeech } from './speechsig';
 import { errorFacts } from './log';
 import { MAX_SUMMARY_CHARS } from './agent/compact';
 import { emailConfig, handleEmail } from './email';
+import { GeminiRelay } from './gemini/relay';
+import { issueTicket, readTicket } from './gemini/ticket';
 import { emptyProfile, type ChatEvent, type ChatRequest, type Lang } from '../shared/types';
 
 const MAX_MESSAGE = 4000;
 const MAX_HISTORY = 40;
 const MAX_HISTORY_CHARS = 60_000;
 const MAX_IMAGE_CHARS = 2_200_000; // ~1.6 MB JPEG as a data URL
-const DAILY_GLOBAL_SPEECH_CHARS = 1_500_000;
 const DAILY_CLIENT_SPEECH_CHARS = 150_000;
 
 const json = (data: unknown, status = 200) => Response.json(data, { status, headers: { 'Cache-Control': 'no-store' } });
@@ -30,7 +31,7 @@ function lang(v: unknown): Lang {
 
 async function handleChat(request: Request, env: Env, ctx: ExecutionContext, client: string): Promise<Response> {
   await rateLimit(env.CHAT_LIMITER, client);
-  await checkBudget(env, client, 'tokens', Number(env.DAILY_GLOBAL_TOKEN_BUDGET), Number(env.DAILY_CLIENT_TOKEN_BUDGET));
+  await checkBudget(env, client, 'tokens', optionalLimit(env.DAILY_GLOBAL_TOKEN_BUDGET), Number(env.DAILY_CLIENT_TOKEN_BUDGET));
   const body = await readJson<ChatRequest>(request, MAX_IMAGE_CHARS + 200_000);
   const message = String(body.message ?? '').slice(0, MAX_MESSAGE);
   if (!message.trim() && !body.image) throw new HttpError(400, 'empty', 'Please type a question.');
@@ -61,7 +62,7 @@ async function handleChat(request: Request, env: Env, ctx: ExecutionContext, cli
     try {
       const stats = await runCounselor(env, req, client, emit, abort.signal, trace);
       await signer.finish();
-      emit({ type: 'done', usage: { input: stats.input, output: stats.output, cached: stats.cached }, ms: Date.now() - started });
+      emit({ type: 'done', usage: { input: stats.input, output: stats.output, cached: stats.cached, models: stats.models }, ms: Date.now() - started });
       console.log(JSON.stringify({ evt: 'chat', ms: Date.now() - started, rounds: stats.rounds, tools: stats.tools, in: stats.input, out: stats.output, cached: stats.cached, lang: req.language, mode: req.mode, image: !!req.image }));
       await addUsage(env, client, 'tokens', stats.input - stats.cached + stats.output * 4);
     } catch (e) {
@@ -77,7 +78,7 @@ async function handleChat(request: Request, env: Env, ctx: ExecutionContext, cli
 
 async function handleSpeech(request: Request, env: Env, client: string): Promise<Response> {
   await rateLimit(env.SPEECH_LIMITER, client);
-  await checkBudget(env, client, 'speech_chars', DAILY_GLOBAL_SPEECH_CHARS, DAILY_CLIENT_SPEECH_CHARS);
+  await checkBudget(env, client, 'speech_chars', optionalLimit(env.DAILY_GLOBAL_SPEECH_CHARS), DAILY_CLIENT_SPEECH_CHARS);
   const body = await readJson<{ text: string; language: Lang; sig?: string }>(request, 8000);
   const text = String(body.text ?? '');
   if (!text.trim() || text.length > 1500) throw new HttpError(400, 'empty', 'Nothing to read.');
@@ -89,20 +90,53 @@ async function handleSpeech(request: Request, env: Env, client: string): Promise
 
 const MAX_OPEN_VOICE = 2;   // conversations one visitor can have open at once
 
+type VoiceBackend = 'openai' | 'gemini';
+
+/** The voice backend for this request: VOICE_BACKEND, or the page's choice where switching is allowed (preview). */
+function voiceBackend(env: Env, asked?: unknown): VoiceBackend {
+  const configured: VoiceBackend = env.VOICE_BACKEND === 'gemini' && env.GEMINI_API_KEY ? 'gemini' : 'openai';
+  if (env.VOICE_BACKEND_SWITCH === 'true' && (asked === 'openai' || (asked === 'gemini' && env.GEMINI_API_KEY))) return asked;
+  return configured;
+}
+
 async function handleVoice(request: Request, env: Env, client: string): Promise<Response> {
   await rateLimit(env.VOICE_LIMITER, client);
-  await checkBudget(env, client, 'voice_seconds', Number(env.DAILY_GLOBAL_VOICE_MINUTES) * 60, Number(env.DAILY_CLIENT_VOICE_MINUTES) * 60);
-  const body = await readJson<{ sdp: string; language: Lang; audience?: string }>(request, 20_000);
-  if (typeof body.sdp !== 'string' || !body.sdp.startsWith('v=')) throw new HttpError(400, 'sdp', 'Invalid voice request.');
+  await checkBudget(env, client, 'voice_seconds', optionalLimit(env.DAILY_GLOBAL_VOICE_MINUTES, 60), Number(env.DAILY_CLIENT_VOICE_MINUTES) * 60);
+  const body = await readJson<{ sdp?: string; language: Lang; audience?: string; backend?: string }>(request, 20_000);
+  const backend = voiceBackend(env, body.backend);
+  if (backend === 'openai' && (typeof body.sdp !== 'string' || !body.sdp.startsWith('v='))) throw new HttpError(400, 'sdp', 'Invalid voice request.');
   const open = await env.DB.prepare('SELECT COUNT(*) AS n FROM voice_sessions WHERE client = ? AND ended IS NULL AND started > ?')
     .bind(client, Date.now() - (MAX_VOICE_S + 120) * 1000).first<{ n: number }>();
-  if ((open?.n ?? 0) >= MAX_OPEN_VOICE) throw new HttpError(429, 'voice_busy', 'A voice conversation is already open. End it first.');
-  const session = await createVoiceSession(env, body.sdp, lang(body.language), client, body.audience === 'counselor' ? 'counselor' : 'self');
+  // Our own evaluations run many conversations back to back under one service identity.
+  if ((open?.n ?? 0) >= MAX_OPEN_VOICE && !(await isService(request, env))) throw new HttpError(429, 'voice_busy', 'A voice conversation is already open. End it first.');
+  if (backend === 'gemini') {
+    // Gemini Live: the browser opens /api/voice/live with this ticket; the Worker relays (see gemini/relay.ts).
+    await checkBudget(env, client, 'tokens', optionalLimit(env.DAILY_GLOBAL_TOKEN_BUDGET), Number(env.DAILY_CLIENT_TOKEN_BUDGET));
+    const id = `gl_${[...crypto.getRandomValues(new Uint8Array(12))].map((b) => b.toString(16).padStart(2, '0')).join('')}`;
+    await env.DB.prepare('INSERT INTO voice_sessions (id, client, started) VALUES (?, ?, ?)').bind(id, client, Date.now()).run();
+    const trace = request.headers.get('x-mg-trace') === '1' && (await isService(request, env));
+    const ticket = await issueTicket(env, { session: id, client, lang: lang(body.language), audience: body.audience === 'counselor' ? 'counselor' : 'self', trace });
+    return json({ backend, id, ticket });
+  }
+  const session = await createVoiceSession(env, body.sdp!, lang(body.language), client, body.audience === 'counselor' ? 'counselor' : 'self');
   // Charge what OpenAI bills, from OpenAI's side of the session (see monitor.ts), not what the browser reports.
   await env.DB.prepare('INSERT INTO voice_sessions (id, client, started) VALUES (?, ?, ?)').bind(session.id, client, Date.now()).run();
   const monitor = env.VOICE_MONITOR.get(env.VOICE_MONITOR.idFromName(session.id));
   await monitor.fetch('https://monitor/start', { method: 'POST', body: JSON.stringify({ id: session.id, client }) });
-  return json(session);
+  return json({ backend, ...session });
+}
+
+/** GET /api/voice/live?ticket=… (WebSocket): a Gemini voice conversation, relayed by the Worker. */
+async function handleLive(request: Request, env: Env, ctx: ExecutionContext, url: URL): Promise<Response> {
+  if (request.headers.get('upgrade')?.toLowerCase() !== 'websocket') throw new HttpError(426, 'upgrade', 'Expected a WebSocket.');
+  const origin = request.headers.get('origin');
+  if (origin && new URL(origin).host !== url.host) throw new HttpError(403, 'origin', 'Cross-origin requests are not allowed.');
+  checkKeyProfile(env, !/(^|[.-])preview[.-]|^localhost$|^127\.0\.0\.1$/.test(url.hostname));
+  const ticket = await readTicket(env, url.searchParams.get('ticket'));
+  if (!ticket || !env.GEMINI_API_KEY) throw new HttpError(403, 'ticket', 'Please start the voice conversation again.');
+  const pair = new WebSocketPair();
+  new GeminiRelay(env, ctx, pair[1], ticket).start();
+  return new Response(null, { status: 101, webSocket: pair[0] });
 }
 
 export default {
@@ -113,8 +147,10 @@ export default {
       if (url.pathname === '/api/config' && request.method === 'GET') {
         const release = await env.DB.prepare('SELECT id, created_at FROM data_release').first<{ id: string; created_at: string }>().catch(() => null);
         return json({ preview: env.KEY_PROFILE !== 'private', accessCodeRequired: env.KEY_PROFILE !== 'private' && !!env.PREVIEW_ACCESS_CODE, dataRelease: release,
-          turnstile: turnstileOn(env) ? env.TURNSTILE_SITE_KEY : null, email: emailConfig(env) ? { from: emailConfig(env)!.from } : null });
+          turnstile: turnstileOn(env) ? env.TURNSTILE_SITE_KEY : null, email: emailConfig(env) ? { from: emailConfig(env)!.from } : null,
+          voice: { backend: voiceBackend(env), switchable: env.VOICE_BACKEND_SWITCH === 'true' && !!env.GEMINI_API_KEY } });
       }
+      if (url.pathname === '/api/voice/live' && request.method === 'GET') return await handleLive(request, env, ctx, url);
       if (request.method !== 'POST') throw new HttpError(405, 'method', 'Method not allowed.');
       if (request.headers.get('origin') && new URL(request.headers.get('origin')!).host !== url.host) throw new HttpError(403, 'origin', 'Cross-origin requests are not allowed.');
       checkAccess(request, env);

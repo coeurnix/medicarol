@@ -5,7 +5,7 @@
 
 import type { Env } from '../env';
 import { errorFacts } from '../log';
-import { createResponse } from '../openai';
+import { createResponse, tally, type ModelUsage } from '../openai';
 import type { ToolContext } from '../tools/context';
 import type { ChatRequest } from '../../shared/types';
 import { addDetails, CITATION } from '../../shared/speech';
@@ -75,7 +75,7 @@ export function checkConversation(req: Pick<ChatRequest, 'history' | 'profile' |
   return parts.join('\n\n');
 }
 
-export interface CheckStats { input: number; output: number; cached: number; tools: string[] }
+export interface CheckStats { input: number; output: number; cached: number; tools: string[]; models?: Record<string, ModelUsage> }
 
 /** Returns the answer with added detail, or null if nothing needs adding (or the check failed or was too slow). */
 export async function checkAnswer(env: Env, req: ChatRequest, answer: string, ctx: ToolContext, client: string, signal: AbortSignal, stats: CheckStats): Promise<{ text: string; added: string[] } | null> {
@@ -85,10 +85,9 @@ export async function checkAnswer(env: Env, req: ChatRequest, answer: string, ct
   const timer = setTimeout(() => abort.abort(), TIMEOUT_MS);
   const started = Date.now();
   try {
-    const res = await createResponse(env, checkRequest(checkConversation(req, answer), env.CHECK_MODEL ?? env.COMPACT_MODEL ?? env.COUNSEL_MODEL, client), {}, abort.signal);
-    stats.input += res.usage?.input_tokens ?? 0;
-    stats.output += res.usage?.output_tokens ?? 0;
-    stats.cached += res.usage?.input_tokens_details?.cached_tokens ?? 0;
+    const model = env.CHECK_MODEL ?? env.COMPACT_MODEL ?? env.COUNSEL_MODEL;
+    const res = await createResponse(env, checkRequest(checkConversation(req, answer), model, client), {}, abort.signal);
+    tally(stats, model, res.usage);
     const call = res.output.find((o) => o.type === 'function_call') as { arguments?: string } | undefined;
     const listed = (JSON.parse(call?.arguments || '{}').items ?? []) as { id: string; already_said?: string }[];
     const ids = [...new Set(listed.filter((x) => !x.already_said?.trim()).map((x) => x.id))].filter((id) => MUST_COVER_IDS.includes(id)).slice(0, MAX_ADDED);

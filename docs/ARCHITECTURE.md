@@ -129,6 +129,35 @@ DKIM, SPF and DMARC records); replies go to `EMAIL_REPLY_TO`. No mailbox sends i
 Email is offered only when `EMAIL_ENABLED` is `"true"` and the binding and sender are configured (`/api/config` →
 `email`). In local development the binding is simulated: messages are logged, not sent.
 
+## Voice conversations: two backends
+
+Voice uses GPT-Live + Sol; the Gemini pathway is built and evaluated but switched off (DECISIONS #33,
+`evals/comparisons/2026-12-02-voice-openai-vs-gemini.md`). `VOICE_BACKEND` chooses how voice works; `/api/config` tells the browser which one (and, where
+`VOICE_BACKEND_SWITCH` is `"true"`, as on preview, a page can pick with `?voice=gemini` or `?voice=openai`).
+
+- **`openai` (default):** GPT-Live 1.1 over WebRTC listens and speaks; every substantive request is delegated by the
+  browser to `/api/chat`, where Sol writes the answer, which GPT-Live reads word for word (`src/web/voice.ts`,
+  `src/worker/voice.ts`, `src/worker/monitor.ts`).
+- **`gemini`:** Gemini 4 Live talks with the person itself, with Carol's instructions (`DIRECT_VOICE_PROMPT`: carol.md
+  without its written-answer Format section, plus `counseling/voice-direct.md` and the same procedures and must-cover
+  list) and the same tools. The browser streams 16 kHz PCM over a WebSocket to the Worker (`/api/voice/live`, opened
+  with a one-minute ticket from `/api/voice/session`); `src/worker/gemini/relay.ts` relays it to Gemini, runs the
+  tools, and returns audio, captions and, for each finished exchange, the transcript with its sources, signed for
+  email. The completeness check (Luna) adds missing must-cover points to the written transcript, as for typed answers.
+  - **Cost control:** Gemini Live has no prompt caching, so each generation is billed for the whole context. When a
+    generation's prompt passes `GEMINI_COMPACT_TOKENS` (24,000; the fixed instructions and tools are about 19,000),
+    Luna folds older exchanges into a summary and, at the next quiet moment, the relay swaps in a fresh Gemini
+    session that starts from the instructions, the summary and the last two exchanges word for word. The same swap
+    handles Google's ten-minute connection limit (`goAway`).
+  - **Budgets:** voice minutes from the Worker's clock (same caps as GPT-Live); Gemini tokens charged to the token
+    budget at their price relative to Sol's input price; web searches capped per day (`DAILY_*_SEARCHES`).
+  - **Web search:** with `GEMINI_SEARCH=on`, Gemini may use Grounding with Google Search for what MediCarol's
+    sources can't cover (a local office's hours, recent news), never for Medicare rules or amounts
+    (voice-direct.md); results are listed as web search results.
+
+Evaluate either backend with the same cases: `npm run evals -- --backend gemini --input audio` speaks each of the
+person's lines with a synthetic voice (`scripts/synth.mjs`); `evals/compare.py` compares accuracy, cost and latency.
+
 ## Provider network check
 
 `check_provider_network` (`src/worker/tools/networks.ts`) asks a plan's own public Provider Directory API (FHIR R4,
